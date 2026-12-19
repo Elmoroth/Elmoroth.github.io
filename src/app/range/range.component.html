@@ -4,7 +4,21 @@
 
   <span class="range">{{ speciesTree.rangeShort }}</span>
   <span class="rangetooltip">
-    <span [innerHTML]="speciesTree.rangeDescription"></span>
+    <span class="range-description">
+      @if (speciesTree.rangeDescriptionLines; as lines) {
+        @for (line of lines; track $index) {
+          @if (line.name) {
+            <i>{{ line.name }}</i> :
+          }
+          {{ line.text }}
+          @if (!$last) {
+            <br />
+          }
+        }
+      } @else {
+        {{ speciesTree.rangeDescription }}
+      }
+    </span>
     @if(speciesTree.category != 'FO' && speciesTree.category != 'EX'){
     <br />
     <strong>Click to open range map.</strong>

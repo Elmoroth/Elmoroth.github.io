@@ -1,3 +1,10 @@
+export type SheetCell = string | number | boolean | null | undefined;
+
+export interface RangeDescriptionLine {
+  name?: string;
+  text: string;
+}
+
 export interface Species {
   rank: string;
   parent?: string;
@@ -22,6 +29,7 @@ export interface Species {
   notes?: string;
   rangeShort?: string;
   rangeDescription?: string;
+  rangeDescriptionLines?: RangeDescriptionLine[];
   picture?: string;
   asset?: string;
   ebirdCode?: string;
@@ -39,5 +47,5 @@ export interface Clade {
 export interface GoogleSheetResult {
   range: string;
   majorDimension: string;
-  values: any[][];
+  values: SheetCell[][];
 }
