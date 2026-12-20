@@ -42,3 +42,20 @@ a:active {
 .genusblock {
   scroll-margin-top: 130px; /* Accounts for combined height of main header + family + subfamily + tribe */
 }
+
+.partialfamilytree::-webkit-scrollbar {
+  width: 6px;
+}
+
+.partialfamilytree::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.partialfamilytree::-webkit-scrollbar-thumb {
+  background-color: #ccc;
+  border-radius: 3px;
+}
+
+.partialfamilytree::-webkit-scrollbar-thumb:hover {
+  background-color: #999;
+}

@@ -10,9 +10,16 @@
 }
 
 .genusheader {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
     padding: 0.5rem 0.5rem 0 0.5rem;
     font-size: .88rem;
     font-weight: 700;
+}
+
+.genusheader app-count {
+    margin-left: auto;
 }
 
 .specieslist {

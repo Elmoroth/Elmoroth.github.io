@@ -7,11 +7,18 @@
 
 /* Base header layout */
 .speciestreeheader {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
   padding: 0 0.5rem;
   height: 1.8em;
   line-height: 1.8em;
   font-weight: bold;
   box-sizing: border-box;
+}
+
+.speciestreeheader app-count {
+  margin-left: auto;
 }
 
 .speciestreelist {

@@ -1,22 +1,24 @@
 <header>
-  <div class="header-left">
-    <a [routerLink]="['/']" class="logo">
-      <img class="brand-logo" src="/assets/wallcreeper.png" alt="logo" aria-hidden="true">
-    </a>
-  </div>
+  <div class="header-inner">
+    <div class="header-left">
+      <a [routerLink]="['/']" class="logo">
+        <img class="brand-logo" src="/assets/wallcreeper.png" alt="logo" aria-hidden="true">
+      </a>
+    </div>
 
-  <div class="header-center">
-    <nav class="menubar">
-      <button type="button" (click)="$event.stopPropagation(); toggleMenu()" class="menuitem">Index</button>
-      <a [routerLink]="['/']" (click)="closeMenu()" class="menuitem active">List</a>
-      <a [routerLink]="['/familytree']" (click)="closeMenu()" class="menuitem">Tree</a>
-    </nav>
-  </div>
+    <div class="header-center">
+      <nav class="menubar">
+        <button type="button" (click)="$event.stopPropagation(); toggleMenu()" class="menuitem">Index</button>
+        <a [routerLink]="['/']" (click)="closeMenu()" class="menuitem active">List</a>
+        <a [routerLink]="['/familytree']" (click)="closeMenu()" class="menuitem">Tree</a>
+      </nav>
+    </div>
 
-  <div class="header-right">
-    @if (rootSummary(); as speciesTree) {
-      <app-count [speciesTree]="speciesTree"></app-count>
-    }
+    <div class="header-right">
+      @if (rootSummary(); as speciesTree) {
+        <app-count [speciesTree]="speciesTree"></app-count>
+      }
+    </div>
   </div>
 </header>
 

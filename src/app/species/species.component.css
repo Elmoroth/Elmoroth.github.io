@@ -5,14 +5,14 @@
 }
 
 .speciestree-container {
+  --sidebar-width: 300px;
   display: flex;
   width: 100%;
-  gap: 1.5rem;
+  gap: 1rem;
   position: relative;
   align-items: flex-start;
 }
 
-/* Main content block expands dynamically */
 .speciestreeblock {
   flex: 1 1 0%;
   min-width: 0;
@@ -24,42 +24,22 @@
   flex: 1 1 100%;
 }
 
-/* Sticky tree sidebar that scrolls internally */
 .partialfamilytree {
-  width: 360px; /* Slightly wider to give room for multiline text */
-  flex-shrink: 0;
+  width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
   position: sticky;
-  top: 60px; /* Aligns below header bar */
-  height: calc(100vh - 70px);
-  max-height: calc(100vh - 70px);
+  top: 58px;
+  height: calc(100dvh - 58px);
+  max-height: calc(100dvh - 58px);
   overflow-y: auto;
   overflow-x: hidden;
-  background-color: #ffffff;
-  padding: 1rem 0.5rem;
+  background-color: #fff;
+  padding: 0.75rem;
   border-left: 1px solid #e0e0e0;
   scroll-behavior: smooth;
   box-sizing: border-box;
 }
 
-/* Custom subtle scrollbar for sidebar */
-.partialfamilytree::-webkit-scrollbar {
-  width: 6px;
-}
-
-.partialfamilytree::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.partialfamilytree::-webkit-scrollbar-thumb {
-  background-color: #cccccc;
-  border-radius: 3px;
-}
-
-.partialfamilytree::-webkit-scrollbar-thumb:hover {
-  background-color: #999999;
-}
-
-/* Floating Actions Bar */
 .tree-controls-bar {
   position: fixed;
   bottom: 1.5rem;
@@ -70,7 +50,6 @@
   align-items: center;
 }
 
-/* Shared Floating Action Button Base */
 .tree-toggle-btn,
 .fossil-toggle-btn {
   display: inline-flex;
@@ -86,10 +65,9 @@
   transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Sidebar Toggle Styles */
 .tree-toggle-btn {
   background-color: #be363a;
-  color: #ffffff;
+  color: #fff;
 }
 
 .tree-toggle-btn:hover {
@@ -97,11 +75,10 @@
   transform: translateY(-2px);
 }
 
-/* Fossil Toggle Styles */
 .fossil-toggle-btn {
-  background-color: #ffffff;
-  color: #333333;
-  border: 1px solid #cccccc;
+  background-color: #fff;
+  color: #333;
+  border: 1px solid #ccc;
 }
 
 .fossil-toggle-btn:hover {
@@ -110,8 +87,8 @@
 }
 
 .fossil-toggle-btn.active {
-  background-color: #542344; /* Extinct/Fossil theme color */
-  color: #ffffff;
+  background-color: #542344;
+  color: #fff;
   border-color: #542344;
 }
 
@@ -119,10 +96,9 @@
   font-weight: bold;
 }
 
-/* Focus States for Accessibility */
 .tree-toggle-btn:focus-visible,
 .fossil-toggle-btn:focus-visible {
-  outline: 2px solid #000000;
+  outline: 2px solid #000;
   outline-offset: 2px;
 }
 
@@ -131,8 +107,8 @@
 }
 
 .epoch-menu-btn {
-  background: #ffffff;
-  border: 1px solid #cccccc;
+  background: #fff;
+  border: 1px solid #ccc;
   padding: 0.6rem 1rem;
   border-radius: 20px;
   font-weight: 600;
@@ -145,7 +121,7 @@
   position: absolute;
   bottom: 120%;
   right: 0;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #e0e0e0;
   border-radius: 12px;
   padding: 0.75rem;
@@ -198,4 +174,38 @@
 .view-mode-switch button.active {
   background: #542344;
   color: #fff;
+}
+
+@media (max-width: 1100px) {
+  .speciestree-container {
+    --sidebar-width: 260px;
+  }
+}
+
+@media (max-width: 800px) {
+  .speciestree-container {
+    flex-direction: column;
+  }
+
+  .partialfamilytree {
+    position: static;
+    width: 100%;
+    flex-basis: auto;
+    height: auto;
+    max-height: 40vh;
+    border-left: 0;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  .tree-controls-bar {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-top: 1rem;
+  }
+
+  .epoch-popover {
+    top: 120%;
+    bottom: auto;
+  }
 }

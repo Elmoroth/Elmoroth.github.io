@@ -72,3 +72,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.taxon-row app-count {
+  margin-left: auto;
+}

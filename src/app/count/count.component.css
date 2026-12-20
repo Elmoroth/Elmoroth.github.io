@@ -1,13 +1,17 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
 
 .count {
-    float: right;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
-.countExtant {
-    padding-left: 0.5rem;
-}
-.countExtinct {
-    padding-left: 0.5rem;
-}
+
+.countExtant,
+.countExtinct,
 .countFossil {
-    padding-left: 0.5rem;
+  padding-left: 0;
 }

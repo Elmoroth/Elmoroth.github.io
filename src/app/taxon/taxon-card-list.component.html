@@ -1,15 +1,29 @@
 @if (header(); as clade) {
   <header class="card-clade-header">
-    <div class="card-clade-title">
-      <h2>{{ clade.name }}</h2>
-      @if (clade.englishName) {
-        <span>{{ clade.englishName }}</span>
+    <div class="card-clade-summary">
+      <div class="card-clade-title">
+        <h2>{{ clade.name }}</h2>
+        @if (clade.englishName) {
+          <span>{{ clade.englishName }}</span>
+        }
+        <app-count [speciesTree]="clade"></app-count>
+      </div>
+      @if (clade.notes) {
+        <p class="card-notes" [class.expanded]="notesExpanded()" [attr.title]="clade.notes">
+          {{ clade.notes }}
+        </p>
+        @if (clade.notes.length > 180) {
+          <button
+            type="button"
+            class="notes-toggle"
+            [attr.aria-expanded]="notesExpanded()"
+            (click)="toggleNotes()"
+          >
+            {{ notesExpanded() ? 'Minder' : 'Meer lezen' }}
+          </button>
+        }
       }
-      <app-count [speciesTree]="clade"></app-count>
     </div>
-    @if (clade.notes) {
-      <p class="card-notes">{{ clade.notes }}</p>
-    }
     @if (clade.asset || clade.picture) {
       <div class="card-images">
         @if (clade.asset) {
@@ -49,8 +63,8 @@
             }
             <app-count [speciesTree]="clade"></app-count>
           </div>
-          @if (clade.notes) {
-            <p class="card-clade-notes">{{ clade.notes }}</p>
+          @if (clade.notes && clade.name !== header()?.name) {
+            <p class="card-clade-notes" [attr.title]="clade.notes">{{ clade.notes }}</p>
           }
         </section>
       }
