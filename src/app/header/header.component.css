@@ -10,7 +10,7 @@
 header {
   width: 100%;
   height: 58px;
-  background-image: linear-gradient(to right, #97a098 0%, #be363a 60%, #111 85%, #111 100%);
+  background-image: linear-gradient(to right, #97a098 69%, #be363a, black 89%);
   color: #251f21;
   font-weight: bold;
   font-size: 20px;
