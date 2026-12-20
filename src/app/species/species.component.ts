@@ -52,6 +52,7 @@ export class SpeciesComponent implements OnInit, OnDestroy {
 
   readonly epochKeys = EPOCH_KEYS;
   readonly viewMode = signal<TaxonViewMode>('cards');
+  readonly showMobileTree = signal(false);
   readonly showFossils = signal(true);
   readonly showEpochMenu = signal(false);
   readonly loadError = signal<string | null>(null);
@@ -121,6 +122,7 @@ export class SpeciesComponent implements OnInit, OnDestroy {
       } else {
         await this.router.navigate(['/clade', id]);
       }
+      this.showMobileTree.set(false);
     } catch (error: unknown) {
       this.loadError.set(error instanceof Error ? error.message : 'Clade could not be loaded');
     }
@@ -134,6 +136,10 @@ export class SpeciesComponent implements OnInit, OnDestroy {
     void this.store.ensureCardItemsLoaded(items).catch((error: unknown) => {
       this.loadError.set(error instanceof Error ? error.message : 'Shard could not be loaded');
     });
+  }
+
+  toggleMobileTree(): void {
+    this.showMobileTree.update((visible) => !visible);
   }
 
   toggleFossils(): void {

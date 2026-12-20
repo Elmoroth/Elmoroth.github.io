@@ -1,5 +1,18 @@
 <section class="speciestree-container">
-  <aside class="partialfamilytree">
+  <button
+    type="button"
+    class="mobile-tree-toggle"
+    aria-controls="taxon-sidebar"
+    [attr.aria-expanded]="showMobileTree()"
+    (click)="toggleMobileTree()"
+  >
+    {{ showMobileTree() ? 'Verberg clades' : 'Toon clades' }}
+  </button>
+  <aside
+    id="taxon-sidebar"
+    class="partialfamilytree"
+    [class.mobile-hidden]="!showMobileTree()"
+  >
     <app-taxon-sidebar
       [rows]="store.sidebarRows()"
       [siblingRows]="store.sidebarSiblingRows()"

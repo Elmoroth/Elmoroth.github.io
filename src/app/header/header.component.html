@@ -7,10 +7,28 @@
     </div>
 
     <div class="header-center">
-      <nav class="menubar">
-        <button type="button" (click)="$event.stopPropagation(); toggleMenu()" class="menuitem">Index</button>
-        <a [routerLink]="['/']" (click)="closeMenu()" class="menuitem active">List</a>
-        <a [routerLink]="['/familytree']" (click)="closeMenu()" class="menuitem">Tree</a>
+      <nav class="menubar" aria-label="Hoofdnavigatie">
+        <button
+          type="button"
+          (click)="$event.stopPropagation(); toggleMenu()"
+          class="menuitem"
+          aria-controls="familymenu"
+          [attr.aria-expanded]="isMenuOpen()"
+        >Index</button>
+        <a
+          [routerLink]="['/']"
+          (click)="closeMenu()"
+          class="menuitem"
+          [class.active]="!isTreeRoute()"
+          [attr.aria-current]="!isTreeRoute() ? 'page' : null"
+        >List</a>
+        <a
+          [routerLink]="['/familytree']"
+          (click)="closeMenu()"
+          class="menuitem"
+          [class.active]="isTreeRoute()"
+          [attr.aria-current]="isTreeRoute() ? 'page' : null"
+        >Tree</a>
       </nav>
     </div>
 

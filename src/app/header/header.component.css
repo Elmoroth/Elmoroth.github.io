@@ -73,10 +73,53 @@ header {
   opacity: 0.8;
 }
 
+.menuitem.active {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
 .header-right app-count {
   padding: 0.75em 0;
   color: white;
   white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  header {
+    height: auto;
+    min-height: 58px;
+  }
+
+  .header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0.5rem 0;
+    row-gap: 0.5rem;
+  }
+
+  .header-left {
+    order: 1;
+  }
+
+  .header-right {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .header-center {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+
+  .header-right app-count {
+    padding: 0.25em 0;
+    font-size: 0.8rem;
+  }
+
+  .menubar {
+    gap: 2rem;
+  }
 }
 
 @media (max-width: 700px) {
@@ -90,5 +133,15 @@ header {
 
   .logo img {
     height: 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .header-right {
+    display: none;
+  }
+
+  .menubar {
+    gap: 1.25rem;
   }
 }

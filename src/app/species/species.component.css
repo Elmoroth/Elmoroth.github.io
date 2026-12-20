@@ -13,6 +13,10 @@
   align-items: flex-start;
 }
 
+.mobile-tree-toggle {
+  display: none;
+}
+
 .speciestreeblock {
   flex: 1 1 0%;
   min-width: 0;
@@ -161,9 +165,30 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   .speciestree-container {
     flex-direction: column;
+  }
+
+  .mobile-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    background: #fff;
+    color: #542344;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .partialfamilytree.mobile-hidden {
+    display: none;
+  }
+
+  .tree-controls-bar {
+    justify-content: flex-start;
   }
 
   .partialfamilytree {

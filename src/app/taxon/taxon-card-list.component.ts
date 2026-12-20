@@ -44,10 +44,11 @@ export class TaxonCardListComponent {
   readonly visibleRefs = computed(() => this.itemRefs().slice(0, this.visibleCount()));
   readonly visibleItems = computed<TaxonCardItem[]>(() => {
     const items: TaxonCardItem[] = [];
+    const headerName = this.header()?.name;
     this.visibleRefs().forEach((ref) => {
       if (ref.kind === 'clade') {
         const clade = this.store.getSummary(ref.taxonId);
-        if (clade) items.push({ ref, clade, taxonIds: [ref.taxonId] });
+        if (clade && clade.name !== headerName) items.push({ ref, clade, taxonIds: [ref.taxonId] });
       } else {
         const group = this.store.getCardGroup(ref.taxonId);
         if (group) items.push({ ref, group, taxonIds: group.taxonIds });
