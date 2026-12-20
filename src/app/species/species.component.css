@@ -17,11 +17,6 @@
   flex: 1 1 0%;
   min-width: 0;
   width: 100%;
-  transition: flex 0.2s ease-in-out;
-}
-
-.speciestreeblock.full-width {
-  flex: 1 1 100%;
 }
 
 .partialfamilytree {
@@ -41,49 +36,33 @@
 }
 
 .tree-controls-bar {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  z-index: 100;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
   align-items: center;
+  margin: 0 0 1rem;
 }
 
-.tree-toggle-btn,
 .fossil-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: none;
+  border: 1px solid #ccc;
   padding: 0.6rem 1.2rem;
   border-radius: 20px;
+  background-color: #fff;
+  color: #333;
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
   transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.tree-toggle-btn {
-  background-color: #be363a;
-  color: #fff;
-}
-
-.tree-toggle-btn:hover {
-  background-color: #a02c30;
-  transform: translateY(-2px);
-}
-
-.fossil-toggle-btn {
-  background-color: #fff;
-  color: #333;
-  border: 1px solid #ccc;
 }
 
 .fossil-toggle-btn:hover {
   background-color: #f2f2f2;
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .fossil-toggle-btn.active {
@@ -96,7 +75,6 @@
   font-weight: bold;
 }
 
-.tree-toggle-btn:focus-visible,
 .fossil-toggle-btn:focus-visible {
   outline: 2px solid #000;
   outline-offset: 2px;
@@ -114,13 +92,14 @@
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 .epoch-popover {
   position: absolute;
-  bottom: 120%;
+  top: calc(100% + 0.5rem);
   right: 0;
+  z-index: 100;
   background: #fff;
   border: 1px solid #e0e0e0;
   border-radius: 12px;
@@ -195,17 +174,5 @@
     max-height: 40vh;
     border-left: 0;
     border-bottom: 1px solid #e0e0e0;
-  }
-
-  .tree-controls-bar {
-    position: static;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    margin-top: 1rem;
-  }
-
-  .epoch-popover {
-    top: 120%;
-    bottom: auto;
   }
 }

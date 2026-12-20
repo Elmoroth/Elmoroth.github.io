@@ -52,7 +52,6 @@ export class SpeciesComponent implements OnInit, OnDestroy {
 
   readonly epochKeys = EPOCH_KEYS;
   readonly viewMode = signal<TaxonViewMode>('cards');
-  readonly showTreeSidebar = signal(true);
   readonly showFossils = signal(true);
   readonly showEpochMenu = signal(false);
   readonly loadError = signal<string | null>(null);
@@ -135,10 +134,6 @@ export class SpeciesComponent implements OnInit, OnDestroy {
     void this.store.ensureCardItemsLoaded(items).catch((error: unknown) => {
       this.loadError.set(error instanceof Error ? error.message : 'Shard could not be loaded');
     });
-  }
-
-  toggleTreeSidebar(): void {
-    this.showTreeSidebar.update((visible) => !visible);
   }
 
   toggleFossils(): void {

@@ -1,22 +1,17 @@
 <section class="speciestree-container">
-  @if (showTreeSidebar()) {
-    <aside class="partialfamilytree">
-      <app-taxon-sidebar
-        [rows]="store.sidebarRows()"
-        [siblingRows]="store.sidebarSiblingRows()"
-        [breadcrumb]="store.sidebarBreadcrumb()"
-        [activeTaxonId]="store.activeTaxonId()"
-        [selectedTaxonId]="store.sidebarActiveId()"
-        (select)="navigateToClade($event)"
-      ></app-taxon-sidebar>
-    </aside>
-  }
+  <aside class="partialfamilytree">
+    <app-taxon-sidebar
+      [rows]="store.sidebarRows()"
+      [siblingRows]="store.sidebarSiblingRows()"
+      [breadcrumb]="store.sidebarBreadcrumb()"
+      [activeTaxonId]="store.activeTaxonId()"
+      [selectedTaxonId]="store.sidebarActiveId()"
+      (select)="navigateToClade($event)"
+    ></app-taxon-sidebar>
+  </aside>
 
-  <div class="speciestreeblock" [class.full-width]="!showTreeSidebar()">
+  <div class="speciestreeblock">
     <div class="tree-controls-bar">
-      <button type="button" class="tree-toggle-btn" (click)="toggleTreeSidebar()">
-        {{ showTreeSidebar() ? 'Hide Tree' : 'Show Tree' }}
-      </button>
       <div class="view-mode-switch" role="group" aria-label="Weergave kiezen">
         <button
           type="button"
