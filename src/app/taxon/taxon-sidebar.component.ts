@@ -1,13 +1,11 @@
 import {
   afterRenderEffect,
   Component,
-  computed,
   ElementRef,
   QueryList,
   ViewChildren,
   input,
   output,
-  signal,
 } from '@angular/core';
 import { CountComponent } from '../count/count.component';
 import { TaxonRow, TaxonStructureNode } from './taxon.models';
@@ -27,14 +25,6 @@ export class TaxonSidebarComponent {
   readonly selectedTaxonId = input<string | null>(null);
   readonly select = output<string>();
 
-  readonly showSiblings = signal(true);
-  readonly visibleSiblingRows = computed(() => {
-    const rows = this.siblingRows();
-    return this.showSiblings()
-      ? rows
-      : rows.filter((row) => row.node.taxonId === this.selectedTaxonId());
-  });
-
   @ViewChildren('sidebarRow') private rowElements?: QueryList<ElementRef<HTMLButtonElement>>;
   @ViewChildren('breadcrumbItem') private breadcrumbElements?: QueryList<ElementRef<HTMLButtonElement>>;
 
@@ -49,10 +39,6 @@ export class TaxonSidebarComponent {
         if (selectedId) this.scrollBreadcrumbIntoView(selectedId);
       });
     });
-  }
-
-  toggleSiblings(): void {
-    this.showSiblings.update((show) => !show);
   }
 
   private scrollRowIntoView(taxonId: string): boolean {

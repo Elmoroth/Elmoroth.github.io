@@ -19,7 +19,7 @@
   }
 
   <div class="sidebar-section-title">Clades</div>
-  @for (row of visibleSiblingRows(); track row.node.taxonId) {
+  @for (row of siblingRows(); track row.node.taxonId) {
     <section class="sidebar-clade" [class.current]="row.node.taxonId === selectedTaxonId()">
       <button
         #sidebarRow
@@ -40,7 +40,7 @@
         <app-count [speciesTree]="row"></app-count>
       </button>
 
-      @if (row.node.taxonId === selectedTaxonId()) {
+      @if (row.node.taxonId === selectedTaxonId() && rows().length) {
         <div class="sidebar-children">
           @for (child of rows(); track child.node.taxonId) {
             <button
@@ -57,24 +57,11 @@
               </span>
               <app-count [speciesTree]="child"></app-count>
             </button>
-          } @empty {
-            <span class="sidebar-empty">Geen clades tot subtribe</span>
           }
         </div>
       }
     </section>
   } @empty {
     <span class="sidebar-empty">Geen clade beschikbaar</span>
-  }
-
-  @if (siblingRows().length > 1) {
-    <button
-      type="button"
-      class="sidebar-context-toggle"
-      [attr.aria-expanded]="showSiblings()"
-      (click)="toggleSiblings()"
-    >
-      {{ showSiblings() ? 'Verberg siblings' : 'Toon siblings' }}
-    </button>
   }
 </nav>

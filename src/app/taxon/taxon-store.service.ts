@@ -39,11 +39,13 @@ export class TaxonStoreService {
 
   readonly mainRows = computed(() => this.buildMainRows());
   readonly cardItems = computed(() => this.buildCardItemRefs());
-  readonly cardHeader = computed(() => this.getSummary(this.mainRootId()));
   readonly sidebarRows = computed(() => this.buildSidebarRows());
   readonly sidebarSiblingRows = computed(() => this.buildSidebarSiblingRows());
   readonly sidebarBreadcrumb = computed(() => this.buildSidebarBreadcrumb());
   readonly sidebarActiveId = computed(() => this.findSidebarTaxonId(this.activeTaxonId()));
+  readonly cardHeader = computed(() =>
+    this.getSummary(this.sidebarActiveId() ?? this.mainRootId()),
+  );
   readonly rootSummary = computed(() => this.getSummary(this.rootId()));
 
   initialize(): Promise<void> {
