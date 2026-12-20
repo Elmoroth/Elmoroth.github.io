@@ -1,0 +1,2 @@
+import{dn as py,f as Ea,s as Da,zt as fv}from"./chunk-DtfprjhV.js";var d=(()=>{class e{static{this.ɵfac=function(t){return new(t||e)}}static{this.ɵcmp=py({type:e,selectors:[[`app-page-not-found`]],decls:2,vars:0,template:function(t,c){t&1&&(Ea(0,`p`),fv(1,` Page not found!
+`),Da())},encapsulation:2,changeDetection:1})}}return e})();export{d as PageNotFoundComponent};

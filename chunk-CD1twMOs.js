@@ -1,2 +1,0 @@
-import{$ as Rm,En as xy,rn as oa,un as ra}from"./chunk-x_8CzIft.js";var d=(()=>{class e{static{this.ɵfac=function(t){return new(t||e)}}static{this.ɵcmp=Rm({type:e,selectors:[[`app-page-not-found`]],decls:2,vars:0,template:function(t,c){t&1&&(ra(0,`p`),xy(1,` Page not found!
-`),oa())},encapsulation:2,changeDetection:1})}}return e})();export{d as PageNotFoundComponent};
