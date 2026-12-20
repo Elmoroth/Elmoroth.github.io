@@ -1,0 +1,59 @@
+@if (breadcrumb().length) {
+  <nav class="taxon-breadcrumb" aria-label="Breadcrumb">
+    @for (item of breadcrumb(); track item.taxonId; let last = $last) {
+      <button type="button" (click)="select.emit(item.taxonId)">{{ item.name }}</button>
+      @if (!last) {
+        <span aria-hidden="true">/</span>
+      }
+    }
+  </nav>
+}
+
+@if (clade(); as taxon) {
+  <header class="card-clade-header">
+    <div class="card-clade-summary">
+      <div class="card-clade-title">
+        <h2>{{ taxon.name }}</h2>
+        @if (taxon.englishName) {
+          <span>{{ taxon.englishName }}</span>
+        }
+        <app-count [speciesTree]="taxon"></app-count>
+      </div>
+      @if (taxon.notes) {
+        <p class="card-notes" [class.expanded]="notesExpanded()" [attr.title]="taxon.notes">
+          {{ taxon.notes }}
+        </p>
+        @if (taxon.notes.length > 180) {
+          <button
+            type="button"
+            class="notes-toggle"
+            [attr.aria-expanded]="notesExpanded()"
+            (click)="toggleNotes()"
+          >
+            {{ notesExpanded() ? 'Minder' : 'Meer lezen' }}
+          </button>
+        }
+      }
+    </div>
+    @if (taxon.asset || taxon.picture) {
+      <div class="card-images">
+        @if (taxon.asset) {
+          <img
+            [src]="'https://cdn.download.ams.birds.cornell.edu/api/v1/asset/' + taxon.asset + '/320'"
+            [alt]="'Picture of ' + (taxon.englishName || taxon.name)"
+            loading="lazy"
+            decoding="async"
+          />
+        }
+        @if (taxon.picture) {
+          <img
+            [src]="'/assets/pics/' + taxon.picture"
+            [alt]="'Picture of ' + (taxon.englishName || taxon.name)"
+            loading="lazy"
+            decoding="async"
+          />
+        }
+      </div>
+    }
+  </header>
+}

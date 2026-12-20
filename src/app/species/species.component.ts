@@ -18,6 +18,7 @@ import {
 } from '../taxon/virtual-taxon-list.component';
 import { TaxonSidebarComponent } from '../taxon/taxon-sidebar.component';
 import { TaxonCardListComponent } from '../taxon/taxon-card-list.component';
+import { TaxonCladeHeaderComponent } from '../taxon/taxon-clade-header.component';
 import {
   EPOCH_KEYS,
   TaxonCardItem,
@@ -36,6 +37,7 @@ export type TaxonViewMode = 'cards' | 'list';
     VirtualTaxonListComponent,
     TaxonSidebarComponent,
     TaxonCardListComponent,
+    TaxonCladeHeaderComponent,
     SpeciesblockComponent,
   ],
   templateUrl: './species.component.html',

@@ -3,90 +3,6 @@
   min-width: 0;
 }
 
-.card-clade-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px;
-  gap: 0.75rem 1rem;
-  align-items: start;
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #e0e0e0;
-  background: #f7f7f7;
-}
-
-.card-clade-summary {
-  min-width: 0;
-}
-
-.card-clade-title,
-.card-clade-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 0.75rem;
-}
-
-.card-clade-title h2,
-.card-clade-heading h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-style: italic;
-}
-
-.card-clade-heading h3 {
-  font-size: 1rem;
-}
-
-.card-clade-title app-count,
-.card-clade-heading app-count {
-  margin-left: auto;
-}
-
-.card-notes {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0.5rem 0 0;
-  color: #444;
-  line-height: 1.4;
-  white-space: pre-line;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.card-notes.expanded {
-  display: block;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-}
-
-.notes-toggle {
-  margin-top: 0.35rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #be363a;
-  cursor: pointer;
-  font-size: 0.8rem;
-}
-
-.notes-toggle:hover {
-  text-decoration: underline;
-}
-
-.card-images {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.card-images img {
-  width: 200px;
-  max-width: 100%;
-  max-height: 140px;
-  object-fit: contain;
-}
-
 .card-viewport {
   max-height: calc(100vh - 210px);
   overflow-y: auto;
@@ -118,6 +34,23 @@
   background: #f7f7f7;
 }
 
+.card-clade-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+}
+
+.card-clade-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-style: italic;
+}
+
+.card-clade-heading app-count {
+  margin-left: auto;
+}
+
 .card-clade-notes {
   display: -webkit-box;
   overflow: hidden;
@@ -128,19 +61,6 @@
 }
 
 @media (max-width: 700px) {
-  .card-clade-header {
-    grid-template-columns: 1fr;
-  }
-
-  .card-images {
-    justify-content: flex-start;
-  }
-
-  .card-images img {
-    width: 160px;
-    max-height: 120px;
-  }
-
   .card-viewport {
     max-height: none;
   }

@@ -8,7 +8,7 @@ import {
   output,
 } from '@angular/core';
 import { CountComponent } from '../count/count.component';
-import { TaxonRow, TaxonStructureNode } from './taxon.models';
+import { TaxonRow } from './taxon.models';
 
 @Component({
   selector: 'app-taxon-sidebar',
@@ -20,40 +20,26 @@ import { TaxonRow, TaxonStructureNode } from './taxon.models';
 export class TaxonSidebarComponent {
   readonly rows = input.required<TaxonRow[]>();
   readonly siblingRows = input.required<TaxonRow[]>();
-  readonly breadcrumb = input.required<TaxonStructureNode[]>();
   readonly activeTaxonId = input<string | null>(null);
   readonly selectedTaxonId = input<string | null>(null);
   readonly select = output<string>();
 
   @ViewChildren('sidebarRow') private rowElements?: QueryList<ElementRef<HTMLButtonElement>>;
-  @ViewChildren('breadcrumbItem') private breadcrumbElements?: QueryList<ElementRef<HTMLButtonElement>>;
 
   constructor() {
     afterRenderEffect(() => {
       this.rows();
-      this.breadcrumb();
       const activeId = this.activeTaxonId();
-      const selectedId = this.selectedTaxonId();
       setTimeout(() => {
-        if (activeId && this.scrollRowIntoView(activeId)) return;
-        if (selectedId) this.scrollBreadcrumbIntoView(selectedId);
+        if (activeId) this.scrollRowIntoView(activeId);
       });
     });
   }
 
-  private scrollRowIntoView(taxonId: string): boolean {
+  private scrollRowIntoView(taxonId: string): void {
     const element = this.rowElements?.find(
       (ref) => ref.nativeElement.dataset['taxonId'] === taxonId,
     );
-    if (!element) return false;
-    element.nativeElement.scrollIntoView({ block: 'nearest' });
-    return true;
-  }
-
-  private scrollBreadcrumbIntoView(taxonId: string): void {
-    const element = this.breadcrumbElements?.find(
-      (ref) => ref.nativeElement.dataset['taxonId'] === taxonId,
-    );
-    element?.nativeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    element?.nativeElement.scrollIntoView({ block: 'nearest' });
   }
 }

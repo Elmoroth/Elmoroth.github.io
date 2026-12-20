@@ -34,12 +34,6 @@ export class TaxonCardListComponent {
 
   private readonly pageSize = 12;
   private readonly visibleCount = signal(this.pageSize);
-  private readonly expandedNotesFor = signal<string | null>(null);
-
-  readonly notesExpanded = computed(() => {
-    const header = this.header();
-    return header !== null && header.name === this.expandedNotesFor();
-  });
 
   readonly visibleRefs = computed(() => this.itemRefs().slice(0, this.visibleCount()));
   readonly visibleItems = computed<TaxonCardItem[]>(() => {
@@ -63,12 +57,6 @@ export class TaxonCardListComponent {
       const items = this.visibleItems();
       this.visibleItemsChange.emit(items);
     });
-  }
-
-  toggleNotes(): void {
-    const header = this.header();
-    if (!header) return;
-    this.expandedNotesFor.set(this.notesExpanded() ? null : header.name);
   }
 
   onScroll(event: Event): void {
@@ -99,7 +87,6 @@ export class TaxonCardListComponent {
 
   reset(): void {
     this.visibleCount.set(this.pageSize);
-    this.expandedNotesFor.set(null);
     if (this.viewport) this.viewport.nativeElement.scrollTop = 0;
   }
 }

@@ -1,23 +1,4 @@
 <nav class="taxon-sidebar" aria-label="Positie in de taxonomische boom">
-  @if (breadcrumb().length) {
-    <div class="sidebar-breadcrumb" aria-label="Breadcrumb">
-      @for (item of breadcrumb(); track item.taxonId; let last = $last) {
-        <button
-          #breadcrumbItem
-          type="button"
-          class="breadcrumb-item"
-          [attr.data-taxon-id]="item.taxonId"
-          (click)="select.emit(item.taxonId)"
-        >
-          {{ item.name }}
-        </button>
-        @if (!last) {
-          <span class="breadcrumb-separator">/</span>
-        }
-      }
-    </div>
-  }
-
   <div class="sidebar-section-title">Clades</div>
   @for (row of siblingRows(); track row.node.taxonId) {
     <section class="sidebar-clade" [class.current]="row.node.taxonId === selectedTaxonId()">

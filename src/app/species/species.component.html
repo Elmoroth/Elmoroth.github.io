@@ -1,4 +1,10 @@
 <section class="speciestree-container">
+  <app-taxon-clade-header
+    class="taxon-header"
+    [clade]="store.cardHeader()"
+    [breadcrumb]="store.sidebarBreadcrumb()"
+    (select)="navigateToClade($event)"
+  ></app-taxon-clade-header>
   <button
     type="button"
     class="mobile-tree-toggle"
@@ -16,7 +22,6 @@
     <app-taxon-sidebar
       [rows]="store.sidebarRows()"
       [siblingRows]="store.sidebarSiblingRows()"
-      [breadcrumb]="store.sidebarBreadcrumb()"
       [activeTaxonId]="store.activeTaxonId()"
       [selectedTaxonId]="store.sidebarActiveId()"
       (select)="navigateToClade($event)"
