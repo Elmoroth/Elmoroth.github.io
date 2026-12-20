@@ -1,0 +1,2 @@
+import{At as fv,Tn as wa,jt as fy,p as Da}from"./chunk-Mn8RO5gD.js";var d=(()=>{class e{static{this.ɵfac=function(t){return new(t||e)}}static{this.ɵcmp=fy({type:e,selectors:[[`app-page-not-found`]],decls:2,vars:0,template:function(t,c){t&1&&(Da(0,`p`),fv(1,` Page not found!
+`),wa())},encapsulation:2,changeDetection:1})}}return e})();export{d as PageNotFoundComponent};
