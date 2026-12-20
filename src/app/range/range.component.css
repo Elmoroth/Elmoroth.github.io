@@ -35,7 +35,7 @@
     color: #fff;
     border-radius: 8px;
     opacity: 0;
-    transition:         
+    transition:
         opacity 0.2s ease-in-out,
         visibility 0.2s ease-in-out,
         transform 0.2s cubic-bezier(0.71, 1.7, 0.77, 1.24);
@@ -55,8 +55,21 @@
     border-color: #BE363A transparent transparent transparent;
     visibility: hidden;
     opacity: 0;
-    transition:         
+    transition:
         opacity 0.2s ease-in-out,
         visibility 0.2s ease-in-out,
         transform 0.2s cubic-bezier(0.71, 1.7, 0.77, 1.24);
+}
+
+@media (max-width: 700px) {
+    .rangetooltip {
+        left: 0;
+        right: auto;
+        transform: none;
+        max-width: calc(100vw - 2rem);
+    }
+    .rangetooltip::after {
+        left: 1rem;
+        transform: none;
+    }
 }
