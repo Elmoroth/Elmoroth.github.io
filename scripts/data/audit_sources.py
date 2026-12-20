@@ -27,6 +27,23 @@ def column_number(reference: str) -> int:
     return number
 
 
+def select_worksheet_name(available: list[str], requested: str) -> str:
+    """Select an exact worksheet or one unambiguous versioned prefix match."""
+    if requested in available:
+        return requested
+    matches = [
+        name for name in available if name.casefold().startswith(requested.casefold())
+    ]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ValueError(
+            f"Multiple worksheets match {requested!r}: {matches}; "
+            "use an exact worksheet name"
+        )
+    raise ValueError(f"Sheet {requested!r} not found; available: {available}")
+
+
 def read_xlsx_rows(path: str | Path, sheet_name: str) -> list[list[str]]:
     """Read one worksheet from an XLSX file using only the standard library."""
     with ZipFile(path) as archive:
@@ -44,20 +61,14 @@ def read_xlsx_rows(path: str | Path, sheet_name: str) -> list[list[str]]:
             for relationship in relationships
         }
 
-        target = None
-        available = []
-        for sheet in workbook.findall(".//m:sheets/m:sheet", NS):
-            name = sheet.attrib["name"]
-            available.append(name)
-            if name == sheet_name:
-                relationship_id = sheet.attrib["{" + NS["r"] + "}id"]
-                target = relationship_map[relationship_id]
-                break
-
-        if target is None:
-            raise ValueError(
-                f"Sheet {sheet_name!r} not found in {path}; available: {available}"
-            )
+        sheet_elements = workbook.findall(".//m:sheets/m:sheet", NS)
+        available = [sheet.attrib["name"] for sheet in sheet_elements]
+        selected_name = select_worksheet_name(available, sheet_name)
+        selected_sheet = next(
+            sheet for sheet in sheet_elements if sheet.attrib["name"] == selected_name
+        )
+        relationship_id = selected_sheet.attrib["{" + NS["r"] + "}id"]
+        target = relationship_map[relationship_id]
 
         if target.startswith("/"):
             target = target.lstrip("/")
@@ -205,6 +216,220 @@ def name_ending_audit(current_rows: list[list[object]]) -> dict[str, object]:
     }
 
 
+GROUP_RANKS = {"group (monotypic)", "group (polytypic)"}
+
+
+def _normalize_rank(value: object) -> str:
+    rank = normalize_name(value)
+    return {
+        "ssp": "subspecies",
+        "group (monotypic)": "subspecies",
+    }.get(rank, rank)
+
+
+def _sheet_source_name(row: list[object], source: str) -> str:
+    """Return the source-specific sheet name, with the documented D fallback."""
+    avilist_name = cell(row, 6)
+    clements_name = cell(row, 7)
+    fallback = cell(row, 3) if not avilist_name and not clements_name else ""
+    return (avilist_name if source == "avilist" else clements_name) or fallback
+
+
+def _sheet_name_index(
+    current_rows: list[list[object]], source: str
+) -> dict[str, dict[str, list[dict[str, object]]]]:
+    exact: dict[str, list[dict[str, object]]] = defaultdict(list)
+    loose: dict[str, list[dict[str, object]]] = defaultdict(list)
+    for row_number, row in enumerate(current_rows[1:], start=2):
+        name = _sheet_source_name(row, source)
+        if not name:
+            continue
+        item = {"sourceRow": row_number, "rank": cell(row, 0)}
+        exact[normalize_name(name)].append(item)
+        loose[loose_name(name)].append(item)
+    return {"exact": exact, "loose": loose}
+
+
+def _matching_sheet_rows(
+    index: dict[str, dict[str, list[dict[str, object]]]], name: str
+) -> list[dict[str, object]]:
+    items = list(index["exact"].get(normalize_name(name), []))
+    items += index["loose"].get(loose_name(name), [])
+    unique = {item["sourceRow"]: item for item in items}
+    return [unique[row_number] for row_number in sorted(unique)]
+
+
+def _member_keys(names: list[str], *, loose: bool = False) -> frozenset[str]:
+    normalize = loose_name if loose else normalize_name
+    return frozenset(normalize(name) for name in names if name)
+
+
+def _export_group_members(
+    rows: list[list[object]], rank_column: int, name_column: int
+) -> dict[int, list[str]]:
+    """Map export group row numbers to their subspecies names."""
+    result: dict[int, list[str]] = {}
+    for index in range(1, len(rows)):
+        row = rows[index]
+        rank = normalize_name(cell(row, rank_column))
+        if rank not in GROUP_RANKS:
+            continue
+        if rank == "group (monotypic)":
+            result[index + 1] = [cell(row, name_column)]
+            continue
+        names: list[str] = []
+        for child in rows[index + 1 :]:
+            if normalize_name(cell(child, rank_column)) not in {"subspecies", "ssp"}:
+                break
+            names.append(cell(child, name_column))
+        result[index + 1] = names
+    return result
+
+
+def _sheet_group_member_index(
+    current_rows: list[list[object]],
+) -> dict[str, dict[frozenset[str], list[int]]]:
+    """Index sheet polytypic groups by their contiguous subspecies members."""
+    exact: dict[frozenset[str], list[int]] = defaultdict(list)
+    loose: dict[frozenset[str], list[int]] = defaultdict(list)
+    for index in range(1, len(current_rows)):
+        row = current_rows[index]
+        if normalize_name(cell(row, 0)) != "group (polytypic)":
+            continue
+        names: list[str] = []
+        for child in current_rows[index + 1 :]:
+            if normalize_name(cell(child, 0)) not in {"subspecies", "ssp"}:
+                break
+            name = _sheet_source_name(child, "clements")
+            if name:
+                names.append(name)
+        if not names:
+            continue
+        row_number = index + 1
+        exact[_member_keys(names)].append(row_number)
+        loose[_member_keys(names, loose=True)].append(row_number)
+    return {"exact": exact, "loose": loose}
+
+
+def _matching_group_rows(
+    index: dict[str, dict[frozenset[str], list[int]]], names: list[str]
+) -> list[int]:
+    rows = list(index["exact"].get(_member_keys(names), []))
+    rows += index["loose"].get(_member_keys(names, loose=True), [])
+    return sorted(set(rows))
+
+
+def _coverage_for_export_rows(
+    current_rows: list[list[object]],
+    export_rows: list[list[object]],
+    *,
+    source: str,
+    rank_column: int,
+    name_column: int,
+    id_column: int,
+    accepted_ranks: set[str],
+    include_groups: bool = False,
+) -> dict[str, object]:
+    sheet_index = _sheet_name_index(current_rows, source)
+    sheet_groups = (
+        _sheet_group_member_index(current_rows)
+        if include_groups
+        else {"exact": {}, "loose": {}}
+    )
+    export_groups = (
+        _export_group_members(export_rows, rank_column, name_column)
+        if include_groups
+        else {}
+    )
+    checked = 0
+    missing: list[dict[str, object]] = []
+    match_counts: Counter[str] = Counter()
+
+    for row_number, row in enumerate(export_rows[1:], start=2):
+        rank = normalize_name(cell(row, rank_column))
+        if rank not in accepted_ranks:
+            continue
+        checked += 1
+        name = cell(row, name_column)
+        candidates = _matching_sheet_rows(sheet_index, name) if name else []
+        compatible = [
+            item
+            for item in candidates
+            if _normalize_rank(item["rank"]) == _normalize_rank(rank)
+        ]
+        if compatible:
+            match_counts["direct-name"] += 1
+            continue
+
+        matched_groups: list[int] = []
+        if include_groups and rank == "group (polytypic)" and name:
+            members = export_groups.get(row_number, [])
+            if members:
+                matched_groups = _matching_group_rows(sheet_groups, members)
+        if matched_groups:
+            match_counts["member-set"] += 1
+            continue
+
+        reason = (
+            "empty-name"
+            if not name
+            else "rank-mismatch"
+            if candidates
+            else "not-in-sheet"
+        )
+        missing.append(
+            {
+                "source": source,
+                "sourceRow": row_number,
+                "name": name,
+                "rank": rank,
+                "avibaseId": cell(row, id_column) or None,
+                "reason": reason,
+                "sheetRows": [item["sourceRow"] for item in candidates],
+                "members": export_groups.get(row_number, []),
+            }
+        )
+
+    return {
+        "checked": checked,
+        "covered": checked - len(missing),
+        "missingCount": len(missing),
+        "matchCounts": dict(match_counts),
+        "missing": missing,
+    }
+
+
+def avilist_subspecies_coverage(
+    current_rows: list[list[object]], avilist_rows: list[list[object]]
+) -> dict[str, object]:
+    """Check that every AviList subspecies is represented in the sheet."""
+    return _coverage_for_export_rows(
+        current_rows,
+        avilist_rows,
+        source="avilist",
+        rank_column=1,
+        name_column=4,
+        id_column=19,
+        accepted_ranks={"subspecies", "ssp"},
+    )
+
+
+def clements_group_coverage(
+    current_rows: list[list[object]], clements_rows: list[list[object]]
+) -> dict[str, object]:
+    """Check both Clements group ranks, using member sets for polytypic groups."""
+    return _coverage_for_export_rows(
+        current_rows,
+        clements_rows,
+        source="clements",
+        rank_column=5,
+        name_column=7,
+        id_column=2,
+        accepted_ranks=GROUP_RANKS,
+        include_groups=True,
+    )
+
+
 def clements_name_audit(
     current_rows: list[list[object]], clements_rows: list[list[object]]
 ) -> dict[str, object]:
@@ -337,8 +562,8 @@ def audit(
     avilist_path: str | Path,
     clements_path: str | Path,
     sheet_path: str | Path,
-    avilist_sheet: str = "AviList v2026",
-    clements_sheet: str = "Clements v2026",
+    avilist_sheet: str = "AviList",
+    clements_sheet: str = "Clements",
 ) -> dict[str, object]:
     avilist_rows = read_xlsx_rows(avilist_path, avilist_sheet)
     clements_rows = read_xlsx_rows(clements_path, clements_sheet)
@@ -387,6 +612,12 @@ def audit(
             "avilist": source_summary(avilist_rows, 4, 19, 1),
             "clements": source_summary(clements_rows, 7, 2, 5),
         },
+        "avilistSubspeciesCoverage": avilist_subspecies_coverage(
+            current_rows, avilist_rows
+        ),
+        "clementsGroupCoverage": clements_group_coverage(
+            current_rows, clements_rows
+        ),
         "fossils": {
             "total": len(fossils),
             "match_counts": dict(match_counts),
@@ -406,8 +637,8 @@ def main() -> None:
     parser.add_argument("--avilist", required=True)
     parser.add_argument("--clements", required=True)
     parser.add_argument("--sheet", required=True, help="Local Google Sheet JSON snapshot")
-    parser.add_argument("--avilist-sheet", default="AviList v2026")
-    parser.add_argument("--clements-sheet", default="Clements v2026")
+    parser.add_argument("--avilist-sheet", default="AviList")
+    parser.add_argument("--clements-sheet", default="Clements")
     parser.add_argument("--output", help="Optional JSON report path")
     args = parser.parse_args()
 

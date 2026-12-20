@@ -1,5 +1,32 @@
 import { Species } from '../species/species';
 
+export interface EpochFilters {
+  showFossils: boolean;
+  epochs: {
+    cretaceous: boolean;
+    paleocene: boolean;
+    eocene: boolean;
+    oligocene: boolean;
+    miocene: boolean;
+    pliocene: boolean;
+    pleistocene: boolean;
+    holocene: boolean;
+  };
+}
+
+export type EpochKey = keyof EpochFilters['epochs'];
+
+export const EPOCH_KEYS: readonly EpochKey[] = [
+  'cretaceous',
+  'paleocene',
+  'eocene',
+  'oligocene',
+  'miocene',
+  'pliocene',
+  'pleistocene',
+  'holocene',
+];
+
 export interface TaxonStructureNode {
   taxonId: string;
   parentId: string | null;

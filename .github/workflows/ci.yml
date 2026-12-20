@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run Python tests
+        run: python -m unittest scripts.data.test_audit_sources scripts.data.test_build_dataset scripts.data.test_review_queue scripts.data.test_pull_and_check scripts.data.test_pipeline scripts.data.test_publish
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+      - name: Validate checked-in taxon assets
+        run: python -m scripts.data.pipeline --validate-assets src/assets/taxon
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+
+  angular:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Angular tests
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+      - name: Build production bundle
+        run: npm run build:prod

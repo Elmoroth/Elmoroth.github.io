@@ -6,12 +6,15 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build:prod": "ng build --configuration=production",
+    "build:prod": "ng build --configuration=production --base-href /avestaxo/",
     "predeploy": "npm run build:prod",
     "deploy": "ng deploy",
-    "build": "ng build --base-href /avestaxo/",
+    "build": "ng build --configuration=production --base-href /avestaxo/",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:python": "python -m unittest scripts.data.test_audit_sources scripts.data.test_build_dataset scripts.data.test_review_queue scripts.data.test_pull_and_check scripts.data.test_pipeline scripts.data.test_publish",
+    "validate:data": "python -m scripts.data.pipeline --validate-assets src/assets/taxon",
+    "pipeline": "python -m scripts.data.pipeline",
     "e2e": "ng e2e"
   },
   "private": true,

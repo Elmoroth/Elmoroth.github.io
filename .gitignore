@@ -37,6 +37,14 @@ yarn-error.log
 testem.log
 /typings
 
+# Local data-pipeline artifacts
+.pipeline-paths.json
+sheet-snapshot*.json
+.taxon-stage-*
+.taxon-backup-*
+__pycache__/
+*.py[cod]
+
 # System files
 .DS_Store
 Thumbs.db

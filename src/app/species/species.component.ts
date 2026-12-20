@@ -18,23 +18,15 @@ import {
 } from '../taxon/virtual-taxon-list.component';
 import { TaxonSidebarComponent } from '../taxon/taxon-sidebar.component';
 import { TaxonCardListComponent } from '../taxon/taxon-card-list.component';
-import { TaxonCardItem } from '../taxon/taxon.models';
+import {
+  EPOCH_KEYS,
+  TaxonCardItem,
+  type EpochFilters,
+  type EpochKey,
+} from '../taxon/taxon.models';
 import { SpeciesblockComponent } from '../speciesblock/speciesblock.component';
-import { EpochFilters } from './species.service';
 
-export type EpochKey = keyof EpochFilters['epochs'];
 export type TaxonViewMode = 'cards' | 'list';
-
-export const EPOCH_KEYS: EpochKey[] = [
-  'cretaceous',
-  'paleocene',
-  'eocene',
-  'oligocene',
-  'miocene',
-  'pliocene',
-  'pleistocene',
-  'holocene',
-];
 
 @Component({
   selector: 'app-species',

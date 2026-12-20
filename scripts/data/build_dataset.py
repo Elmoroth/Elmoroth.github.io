@@ -751,8 +751,8 @@ def build_dataset(
     avilist_path: str | Path,
     clements_path: str | Path,
     sheet_path: str | Path,
-    avilist_sheet: str = "AviList v2026",
-    clements_sheet: str = "Clements v2026",
+    avilist_sheet: str = "AviList",
+    clements_sheet: str = "Clements",
     max_shard_size: int = 2000,
     max_shard_bytes: int | None = None,
 ) -> dict[str, object]:
@@ -875,8 +875,8 @@ def main() -> None:
     parser.add_argument("--avilist", required=True)
     parser.add_argument("--clements", required=True)
     parser.add_argument("--sheet", required=True, help="Local Google Sheet JSON snapshot")
-    parser.add_argument("--avilist-sheet", default="AviList v2026")
-    parser.add_argument("--clements-sheet", default="Clements v2026")
+    parser.add_argument("--avilist-sheet", default="AviList")
+    parser.add_argument("--clements-sheet", default="Clements")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--max-shard-size", type=int, default=2000)
     parser.add_argument("--max-shard-bytes", type=int)

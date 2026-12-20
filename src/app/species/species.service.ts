@@ -4,15 +4,9 @@ import { Observable, map, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { GoogleSheetResult, Species } from './species';
 import { parseSpeciesSheet } from './species-parser';
+import type { EpochFilters } from '../taxon/taxon.models';
 
-export interface EpochFilters {
-  showFossils: boolean;
-  epochs: {
-    cretaceous: boolean; paleocene: boolean; eocene: boolean;
-    oligocene: boolean; miocene: boolean; pliocene: boolean;
-    pleistocene: boolean; holocene: boolean;
-  };
-}
+export type { EpochFilters } from '../taxon/taxon.models';
 
 @Injectable({ providedIn: 'root' })
 export class SpeciesService {

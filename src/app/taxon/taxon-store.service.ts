@@ -1,52 +1,30 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
 import { Species } from '../species/species';
-import { SpeciesService, type EpochFilters } from '../species/species.service';
+import { TaxonDataRepository } from './taxon-data.repository';
 import {
-  ShardManifest,
-  ShardManifestEntry,
+  EPOCH_KEYS,
+  type EpochFilters,
   TaxonCardGroup,
   TaxonCardItem,
   TaxonCardItemRef,
   TaxonCounts,
-  TaxonDetail,
   TaxonRow,
-  TaxonShard,
   TaxonStructureNode,
-  TaxonStructurePayload,
 } from './taxon.models';
 import { isSidebarTaxonRank, normalizeTaxonRank, taxonRankDepth } from './taxon-rank';
 
 const ROOT_ID = 'root-aves';
-const LEGACY_SHARD_ID = 'legacy';
-const EPOCH_KEYS: (keyof EpochFilters['epochs'])[] = [
-  'cretaceous',
-  'paleocene',
-  'eocene',
-  'oligocene',
-  'miocene',
-  'pliocene',
-  'pleistocene',
-  'holocene',
-];
 
 @Injectable({ providedIn: 'root' })
 export class TaxonStoreService {
-  private readonly http = inject(HttpClient);
-  private readonly legacySpecies = inject(SpeciesService);
+  private readonly data = inject(TaxonDataRepository);
 
   private readonly nodesById = new Map<string, TaxonStructureNode>();
+  private readonly idsByName = new Map<string, string>();
   private readonly childrenByParent = new Map<string, string[]>();
-  private readonly detailsById = new Map<string, TaxonDetail>();
-  private readonly manifestByShard = new Map<string, ShardManifestEntry>();
-  private readonly loadedShards = new Set<string>();
-  private readonly pendingShards = new Map<string, Promise<void>>();
 
   private readonly revision = signal(0);
   private initialization?: Promise<void>;
-  private legacyMode = false;
   private countsCacheKey: string | null = null;
   private countsCache = new Map<string, TaxonCounts>();
 
@@ -101,10 +79,7 @@ export class TaxonStoreService {
 
   resolveTaxonId(idOrName: string): string | null {
     if (this.nodesById.has(idOrName)) return idOrName;
-    for (const node of this.nodesById.values()) {
-      if (node.name === idOrName) return node.taxonId;
-    }
-    return null;
+    return this.idsByName.get(idOrName) ?? null;
   }
 
   getNode(id: string): TaxonStructureNode | undefined {
@@ -194,7 +169,7 @@ export class TaxonStoreService {
     this.revision();
     const node = this.nodesById.get(id);
     if (!node) return null;
-    const detail = this.detailsById.get(id);
+    const detail = this.data.getDetail(id);
     const counts = this.countsFor(id);
     return {
       ...detail,
@@ -210,11 +185,7 @@ export class TaxonStoreService {
     this.countsCacheKey = null;
     this.countsCache.clear();
     try {
-      try {
-        await this.loadCanonical();
-      } catch {
-        await this.loadLegacy();
-      }
+      await this.loadCanonical();
       this.initialized.set(true);
       this.touch();
     } catch (error: unknown) {
@@ -226,18 +197,10 @@ export class TaxonStoreService {
   }
 
   private async loadCanonical(): Promise<void> {
-    const base = environment.taxonDataBaseUrl;
-    const [structure, manifest] = await Promise.all([
-      firstValueFrom(this.http.get<TaxonStructurePayload>(`${base}structure.json`)),
-      firstValueFrom(this.http.get<ShardManifest>(`${base}clades/index.json`)),
-    ]);
-
+    const structure = await this.data.loadCanonical();
     this.nodesById.clear();
     this.childrenByParent.clear();
-    this.detailsById.clear();
-    this.manifestByShard.clear();
-    this.loadedShards.clear();
-    this.legacyMode = false;
+    this.idsByName.clear();
 
     for (const node of structure.taxa) {
       const normalized: TaxonStructureNode = {
@@ -248,16 +211,18 @@ export class TaxonStoreService {
         countExtinct: node.countExtinct ?? 0,
         countFossil: node.countFossil ?? 0,
       };
+      if (this.nodesById.has(normalized.taxonId)) {
+        throw new Error(`Duplicate taxonId: ${normalized.taxonId}`);
+      }
       this.nodesById.set(normalized.taxonId, normalized);
+      if (!this.idsByName.has(normalized.name)) {
+        this.idsByName.set(normalized.name, normalized.taxonId);
+      }
       if (normalized.parentId) {
         const siblings = this.childrenByParent.get(normalized.parentId) ?? [];
         siblings.push(normalized.taxonId);
         this.childrenByParent.set(normalized.parentId, siblings);
       }
-    }
-    for (const entry of manifest.entries) {
-      const shardId = entry.shardId ?? entry.taxonId;
-      if (shardId) this.manifestByShard.set(shardId, { ...entry, shardId });
     }
 
     this.rootId.set(structure.rootId);
@@ -266,106 +231,15 @@ export class TaxonStoreService {
     this.activeTaxonId.set(null);
   }
 
-  private async loadLegacy(): Promise<void> {
-    const root = await firstValueFrom(this.legacySpecies.getSpeciesByMain('Aves'));
-    if (!root) throw new Error('The legacy taxon tree is empty');
-
-    this.nodesById.clear();
-    this.childrenByParent.clear();
-    this.detailsById.clear();
-    this.manifestByShard.clear();
-    this.loadedShards.clear();
-    this.legacyMode = true;
-    let nextId = 0;
-
-    const visit = (species: Species, parentId: string | null): string => {
-      const id = parentId === null ? ROOT_ID : `legacy-${nextId++}`;
-      const node: TaxonStructureNode = {
-        taxonId: id,
-        parentId,
-        rank: species.rank,
-        name: species.name,
-        shardId: LEGACY_SHARD_ID,
-        familyId: null,
-        category: species.category,
-        epochMask: EPOCH_KEYS.reduce(
-          (mask, epoch) => mask | (species[epoch] ? 1 << EPOCH_KEYS.indexOf(epoch) : 0),
-          0,
-        ),
-        countExtant: species.countExtant ?? 0,
-        countExtinct: species.countExtinct ?? 0,
-        countFossil: species.countFossil ?? 0,
-      };
-      this.nodesById.set(id, node);
-      if (parentId) {
-        const siblings = this.childrenByParent.get(parentId) ?? [];
-        siblings.push(id);
-        this.childrenByParent.set(parentId, siblings);
-      }
-      const { children: _children, ...detail } = species;
-      this.detailsById.set(id, { ...detail, taxonId: id });
-      for (const child of species.children ?? []) visit(child, id);
-      return id;
-    };
-    visit(root, null);
-
-    for (const node of this.nodesById.values()) {
-      let current: TaxonStructureNode | undefined = node;
-      const visited = new Set<string>();
-      while (current && !visited.has(current.taxonId)) {
-        visited.add(current.taxonId);
-        if (normalizeTaxonRank(current.rank) === 'family') {
-          node.familyId = current.taxonId;
-          break;
-        }
-        current = current.parentId ? this.nodesById.get(current.parentId) : undefined;
-      }
-    }
-
-    this.manifestByShard.set(LEGACY_SHARD_ID, {
-      shardId: LEGACY_SHARD_ID,
-      file: '',
-      taxonCount: this.nodesById.size,
-    });
-    this.loadedShards.add(LEGACY_SHARD_ID);
-    this.rootId.set(ROOT_ID);
-    this.mainRootId.set(ROOT_ID);
-    this.expandedTaxonIds.set(new Set<string>());
-    this.activeTaxonId.set(null);
-  }
-
   private async ensureShardsForTaxa(taxonIds: string[]): Promise<void> {
     const missingShardIds = new Set<string>();
     for (const id of taxonIds) {
       const node = this.nodesById.get(id);
-      if (node && !this.detailsById.has(id)) missingShardIds.add(node.shardId);
+      if (node && !this.data.hasDetail(id)) missingShardIds.add(node.shardId);
     }
-    await Promise.all([...missingShardIds].map((shardId) => this.ensureShard(shardId)));
-  }
-
-  private ensureShard(shardId: string): Promise<void> {
-    if (this.loadedShards.has(shardId) || this.legacyMode) return Promise.resolve();
-    const pending = this.pendingShards.get(shardId);
-    if (pending) return pending;
-
-    const entry = this.manifestByShard.get(shardId);
-    if (!entry) return Promise.reject(new Error(`Unknown shard: ${shardId}`));
-
-    const request = firstValueFrom(
-      this.http.get<TaxonShard>(
-        `${environment.taxonDataBaseUrl}clades/${entry.file}`,
-      ),
-    )
-      .then((shard) => {
-        for (const detail of shard.taxa) {
-          if (detail.taxonId) this.detailsById.set(detail.taxonId, detail);
-        }
-        this.loadedShards.add(shardId);
-        this.touch();
-      })
-      .finally(() => this.pendingShards.delete(shardId));
-    this.pendingShards.set(shardId, request);
-    return request;
+    if (missingShardIds.size === 0) return;
+    await Promise.all([...missingShardIds].map((shardId) => this.data.ensureShard(shardId)));
+    this.touch();
   }
 
   private buildCardItemRefs(): TaxonCardItemRef[] {
@@ -475,7 +349,7 @@ export class TaxonStoreService {
       const rowCounts = counts?.get(id) ?? this.staticCounts(node);
       rows.push({
         node,
-        detail: this.detailsById.get(id),
+        detail: this.data.getDetail(id),
         depth,
         hasChildren: childIds.length > 0,
         expanded: expanded.has(id),
@@ -554,7 +428,7 @@ export class TaxonStoreService {
     });
     return {
       node,
-      detail: this.detailsById.get(node.taxonId),
+      detail: this.data.getDetail(node.taxonId),
       depth: 0,
       hasChildren,
       expanded: false,

@@ -5,8 +5,12 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
-import { SpeciesService, type EpochFilters } from '../species/species.service';
-import { TaxonRow, TaxonStructureNode, TaxonStructurePayload } from './taxon.models';
+import {
+  TaxonRow,
+  TaxonStructureNode,
+  TaxonStructurePayload,
+  type EpochFilters,
+} from './taxon.models';
 import { TaxonStoreService } from './taxon-store.service';
 
 const BASE = environment.taxonDataBaseUrl;
@@ -74,7 +78,6 @@ describe('TaxonStoreService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         TaxonStoreService,
-        SpeciesService,
       ],
     });
     service = TestBed.inject(TaxonStoreService);
@@ -246,5 +249,35 @@ describe('TaxonStoreService', () => {
       'Species B',
     ]);
     expect(service.countsFor('genus-1').countFossil).toBe(1);
+  });
+
+  it('resolves taxon names through the index', async () => {
+    await initializeCanonical();
+
+    expect(service.resolveTaxonId('Genus A')).toBe('genus-1');
+    expect(service.resolveTaxonId('Unknown taxon')).toBeNull();
+  });
+
+  it('rejects duplicate canonical taxon IDs', async () => {
+    const duplicateStructure: TaxonStructurePayload = {
+      ...STRUCTURE,
+      taxa: [...STRUCTURE.taxa, STRUCTURE.taxa[1]],
+    };
+    const initialization = service.initialize();
+    httpMock.expectOne(`${BASE}clades/index.json`).flush(MANIFEST);
+    httpMock.expectOne(`${BASE}structure.json`).flush(duplicateStructure);
+
+    await expectAsync(initialization).toBeRejectedWithError(/Duplicate taxonId/);
+  });
+
+  it('reports canonical load errors without using the legacy sheet', async () => {
+    const initialization = service.initialize();
+    httpMock.expectOne(`${BASE}clades/index.json`).flush(MANIFEST);
+    httpMock.expectOne(`${BASE}structure.json`).error(new ProgressEvent('error'));
+
+    await expectAsync(initialization).toBeRejected();
+
+    expect(service.error()).not.toBeNull();
+    httpMock.expectNone(environment.speciesApiUrl);
   });
 });

@@ -6,13 +6,16 @@ from unittest.mock import patch
 
 from scripts.data.audit_sources import (
     audit,
+    avilist_subspecies_coverage,
     build_name_index,
+    clements_group_coverage,
     clements_name_audit,
     matching_ids,
     missing_from_both_exports,
     name_ending_audit,
     normalize_name,
     source_summary,
+    select_worksheet_name,
 )
 
 
@@ -33,6 +36,19 @@ def make_row(
 
 
 class AuditSourcesTests(unittest.TestCase):
+    def test_worksheet_selection_supports_future_versions_and_rejects_ambiguity(self) -> None:
+        self.assertEqual(
+            select_worksheet_name(["AviList v2027"], "AviList"), "AviList v2027"
+        )
+        self.assertEqual(
+            select_worksheet_name(["AviList v2026", "Other"], "AviList v2026"),
+            "AviList v2026",
+        )
+        with self.assertRaisesRegex(ValueError, "Multiple worksheets"):
+            select_worksheet_name(["AviList v2026", "AviList v2027"], "AviList")
+        with self.assertRaisesRegex(ValueError, "not found"):
+            select_worksheet_name(["Clements v2027"], "AviList")
+
     def test_normalize_name_handles_whitespace_and_case(self) -> None:
         self.assertEqual(normalize_name("  Genus   SPECIES "), "genus species")
 
@@ -279,6 +295,142 @@ class AuditSourcesTests(unittest.TestCase):
                 mismatch["columns"] == ["D", "G"]
                 for mismatch in report["items"][0]["mismatches"]
             )
+        )
+
+    def test_avilist_subspecies_coverage_checks_names_fallback_and_rank(self) -> None:
+        header = [""] * 33
+
+        def sheet_row(rank: str, name: str, g: str = "", h: str = "") -> list[str]:
+            row = make_row(rank=rank, name=name, rank_column=0, name_column=3)
+            row[6] = g
+            row[7] = h
+            return row
+
+        current_rows = [
+            header,
+            sheet_row("ssp", "Canonical alpha", "Genus species alpha"),
+            sheet_row("ssp", "Genus species beta"),
+            sheet_row("ssp", "Genus species delta", h="Clements delta"),
+            sheet_row("species", "Genus species epsilon", "Genus species epsilon"),
+        ]
+        avilist_rows = [
+            ["header"],
+            make_row(rank="subspecies", name="Genus species alpha"),
+            make_row(rank="subspecies", name="Genus species beta"),
+            make_row(rank="subspecies", name="Genus species delta"),
+            make_row(rank="subspecies", name="Genus species epsilon"),
+            make_row(rank="subspecies", name="Genus species missing"),
+        ]
+
+        report = avilist_subspecies_coverage(current_rows, avilist_rows)
+
+        self.assertEqual(report["checked"], 5)
+        self.assertEqual(report["covered"], 2)
+        self.assertEqual(report["missingCount"], 3)
+        self.assertEqual(report["matchCounts"], {"direct-name": 2})
+        self.assertEqual(
+            {item["name"]: item["reason"] for item in report["missing"]},
+            {
+                "Genus species delta": "not-in-sheet",
+                "Genus species epsilon": "rank-mismatch",
+                "Genus species missing": "not-in-sheet",
+            },
+        )
+
+    def test_clements_group_coverage_checks_both_group_ranks_and_members(self) -> None:
+        header = [""] * 33
+
+        def sheet_row(rank: str, name: str, g: str = "", h: str = "") -> list[str]:
+            row = make_row(rank=rank, name=name, rank_column=0, name_column=3)
+            row[6] = g
+            row[7] = h
+            return row
+
+        def clements_row(rank: str, name: str) -> list[str]:
+            return make_row(
+                rank=rank,
+                name=name,
+                rank_column=5,
+                name_column=7,
+                id_column=2,
+            )
+
+        current_rows = [
+            header,
+            sheet_row("group (monotypic)", "Canonical alpha", h="Genus species alpha"),
+            sheet_row("group (polytypic)", "English beta/gamma group"),
+            sheet_row("ssp", "Genus species beta", h="Genus species beta"),
+            sheet_row("ssp", "Genus species gamma", h="Genus species gamma"),
+            sheet_row(
+                "group (polytypic)", "Canonical delta", h="Genus species delta Group"
+            ),
+        ]
+        clements_rows = [
+            ["header"],
+            clements_row("group (monotypic)", "Genus species alpha"),
+            clements_row("group (polytypic)", "Genus species [beta/gamma Group]"),
+            clements_row("subspecies", "Genus species beta"),
+            clements_row("subspecies", "Genus species gamma"),
+            clements_row("group (polytypic)", "Genus species delta Group"),
+            clements_row("group (monotypic)", "Genus species missing mono"),
+            clements_row("group (polytypic)", "Genus species missing Group"),
+            clements_row("subspecies", "Genus species missing child"),
+        ]
+
+        report = clements_group_coverage(current_rows, clements_rows)
+
+        self.assertEqual(report["checked"], 5)
+        self.assertEqual(report["covered"], 3)
+        self.assertEqual(report["missingCount"], 2)
+        self.assertEqual(
+            report["matchCounts"], {"direct-name": 2, "member-set": 1}
+        )
+        self.assertEqual(
+            [item["sourceRow"] for item in report["missing"]], [7, 8]
+        )
+        self.assertEqual(
+            report["missing"][1]["members"], ["Genus species missing child"]
+        )
+
+    def test_polytypic_group_members_stop_at_next_monotypic_group(self) -> None:
+        header = [""] * 33
+
+        def sheet_row(rank: str, name: str) -> list[str]:
+            row = make_row(rank=rank, name=name, rank_column=0, name_column=3)
+            row[7] = name
+            return row
+
+        def clements_row(rank: str, name: str) -> list[str]:
+            return make_row(
+                rank=rank,
+                name=name,
+                rank_column=5,
+                name_column=7,
+                id_column=2,
+            )
+
+        current_rows = [
+            header,
+            sheet_row("group (polytypic)", "English group"),
+            sheet_row("ssp", "Genus species alpha"),
+            sheet_row("group (monotypic)", "Genus species beta"),
+            sheet_row("ssp", "Genus species gamma"),
+        ]
+        clements_rows = [
+            ["header"],
+            clements_row("group (polytypic)", "Genus species group"),
+            clements_row("subspecies", "Genus species alpha"),
+            clements_row("group (monotypic)", "Genus species beta"),
+            clements_row("subspecies", "Genus species gamma"),
+        ]
+
+        report = clements_group_coverage(current_rows, clements_rows)
+
+        self.assertEqual(report["checked"], 2)
+        self.assertEqual(report["covered"], 2)
+        self.assertEqual(report["missingCount"], 0)
+        self.assertEqual(
+            report["matchCounts"], {"direct-name": 1, "member-set": 1}
         )
 
 
