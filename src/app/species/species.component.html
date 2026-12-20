@@ -1,9 +1,17 @@
 <section class="speciestree-container">
+  @if (store.sidebarBreadcrumb().length) {
+    <nav class="taxon-breadcrumb" aria-label="Breadcrumb">
+      @for (item of store.sidebarBreadcrumb(); track item.taxonId; let last = $last) {
+        <button type="button" (click)="navigateToClade(item.taxonId)">{{ item.name }}</button>
+        @if (!last) {
+          <span aria-hidden="true">/</span>
+        }
+      }
+    </nav>
+  }
   <app-taxon-clade-header
     class="taxon-header"
     [clade]="store.cardHeader()"
-    [breadcrumb]="store.sidebarBreadcrumb()"
-    (select)="navigateToClade($event)"
   ></app-taxon-clade-header>
   <button
     type="button"
@@ -30,24 +38,6 @@
 
   <div class="speciestreeblock">
     <div class="tree-controls-bar">
-      <div class="view-mode-switch" role="group" aria-label="Weergave kiezen">
-        <button
-          type="button"
-          [class.active]="viewMode() === 'cards'"
-          [attr.aria-pressed]="viewMode() === 'cards'"
-          (click)="setViewMode('cards')"
-        >
-          Kaarten
-        </button>
-        <button
-          type="button"
-          [class.active]="viewMode() === 'list'"
-          [attr.aria-pressed]="viewMode() === 'list'"
-          (click)="setViewMode('list')"
-        >
-          Lijst
-        </button>
-      </div>
       <button
         type="button"
         class="fossil-toggle-btn"

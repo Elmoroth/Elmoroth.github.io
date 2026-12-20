@@ -1,7 +1,6 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { CountComponent } from '../count/count.component';
 import { Species } from '../species/species';
-import { TaxonStructureNode } from './taxon.models';
 
 @Component({
   selector: 'app-taxon-clade-header',
@@ -12,8 +11,6 @@ import { TaxonStructureNode } from './taxon.models';
 })
 export class TaxonCladeHeaderComponent {
   readonly clade = input<Species | null>(null);
-  readonly breadcrumb = input<TaxonStructureNode[]>([]);
-  readonly select = output<string>();
   private readonly expandedNotesFor = signal<string | null>(null);
 
   readonly notesExpanded = computed(() => {

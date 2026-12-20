@@ -6,9 +6,11 @@
 
 .speciestree-container {
   --sidebar-width: 300px;
+  --header-offset: 58px;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   grid-template-areas:
+    "sidebar breadcrumb"
     "sidebar header"
     "sidebar content";
   width: 100%;
@@ -68,7 +70,6 @@
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 .fossil-toggle-btn:hover {
@@ -102,7 +103,6 @@
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 .epoch-popover {
@@ -145,26 +145,6 @@
   border-top: 1px solid #e0e0e0;
 }
 
-.view-mode-switch {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid #ccc;
-  border-radius: 20px;
-  background: #fff;
-}
-
-.view-mode-switch button {
-  padding: 0.6rem 1rem;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.view-mode-switch button.active {
-  background: #542344;
-  color: #fff;
-}
-
 @media (max-width: 1100px) {
   .speciestree-container {
     --sidebar-width: 260px;
@@ -173,8 +153,10 @@
 
 @media (max-width: 1000px) {
   .speciestree-container {
+    --header-offset: 85px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      "breadcrumb"
       "header"
       "toggle"
       "sidebar"
@@ -205,7 +187,6 @@
   .partialfamilytree {
     position: static;
     width: 100%;
-    flex-basis: auto;
     height: auto;
     max-height: 40vh;
     border-left: 0;

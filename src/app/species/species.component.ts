@@ -19,6 +19,7 @@ import {
 import { TaxonSidebarComponent } from '../taxon/taxon-sidebar.component';
 import { TaxonCardListComponent } from '../taxon/taxon-card-list.component';
 import { TaxonCladeHeaderComponent } from '../taxon/taxon-clade-header.component';
+import { TaxonViewService } from '../taxon/taxon-view.service';
 import {
   EPOCH_KEYS,
   TaxonCardItem,
@@ -26,8 +27,6 @@ import {
   type EpochKey,
 } from '../taxon/taxon.models';
 import { SpeciesblockComponent } from '../speciesblock/speciesblock.component';
-
-export type TaxonViewMode = 'cards' | 'list';
 
 @Component({
   selector: 'app-species',
@@ -49,11 +48,12 @@ export class SpeciesComponent implements OnInit, OnDestroy {
   private routeSubscription?: Subscription;
 
   readonly store = inject(TaxonStoreService);
+  private readonly viewService = inject(TaxonViewService);
   @ViewChild(VirtualTaxonListComponent) private virtualList?: VirtualTaxonListComponent;
   @ViewChild(TaxonCardListComponent) private cardList?: TaxonCardListComponent;
 
   readonly epochKeys = EPOCH_KEYS;
-  readonly viewMode = signal<TaxonViewMode>('cards');
+  readonly viewMode = this.viewService.viewMode;
   readonly showMobileTree = signal(false);
   readonly showFossils = signal(true);
   readonly showEpochMenu = signal(false);
@@ -128,10 +128,6 @@ export class SpeciesComponent implements OnInit, OnDestroy {
     } catch (error: unknown) {
       this.loadError.set(error instanceof Error ? error.message : 'Clade could not be loaded');
     }
-  }
-
-  setViewMode(mode: TaxonViewMode): void {
-    this.viewMode.set(mode);
   }
 
   onCardItemsVisible(items: TaxonCardItem[]): void {

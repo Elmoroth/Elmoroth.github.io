@@ -40,6 +40,9 @@ header {
 
 .header-right {
   flex-shrink: 0;
+  align-self: stretch;
+  padding: 0 1rem;
+  background: rgba(0, 0, 0, 0.82);
 }
 
 .logo img {
@@ -49,8 +52,9 @@ header {
 
 .menubar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 3.5rem;
+  gap: 2rem;
 }
 
 .menuitem {
@@ -73,9 +77,27 @@ header {
   opacity: 0.8;
 }
 
-.menuitem.active {
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
+.view-switch {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.view-switch button {
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: #542344;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.view-switch button.active {
+  background: #542344;
+  color: #fff;
 }
 
 .header-right app-count {
@@ -103,7 +125,9 @@ header {
 
   .header-right {
     order: 2;
+    align-self: center;
     margin-left: auto;
+    padding: 0.25rem 0.75rem;
   }
 
   .header-center {
@@ -115,10 +139,6 @@ header {
   .header-right app-count {
     padding: 0.25em 0;
     font-size: 0.8rem;
-  }
-
-  .menubar {
-    gap: 2rem;
   }
 }
 

@@ -1,14 +1,3 @@
-@if (breadcrumb().length) {
-  <nav class="taxon-breadcrumb" aria-label="Breadcrumb">
-    @for (item of breadcrumb(); track item.taxonId; let last = $last) {
-      <button type="button" (click)="select.emit(item.taxonId)">{{ item.name }}</button>
-      @if (!last) {
-        <span aria-hidden="true">/</span>
-      }
-    }
-  </nav>
-}
-
 @if (clade(); as taxon) {
   <header class="card-clade-header">
     <div class="card-clade-summary">

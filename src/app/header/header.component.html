@@ -7,7 +7,7 @@
     </div>
 
     <div class="header-center">
-      <nav class="menubar" aria-label="Hoofdnavigatie">
+      <nav class="menubar" aria-label="Main navigation">
         <button
           type="button"
           (click)="$event.stopPropagation(); toggleMenu()"
@@ -15,24 +15,30 @@
           aria-controls="familymenu"
           [attr.aria-expanded]="isMenuOpen()"
         >Index</button>
-        <a
-          [routerLink]="['/']"
-          (click)="closeMenu()"
-          class="menuitem"
-          [class.active]="!isTreeRoute()"
-          [attr.aria-current]="!isTreeRoute() ? 'page' : null"
-        >List</a>
-        <a
-          [routerLink]="['/familytree']"
-          (click)="closeMenu()"
-          class="menuitem"
-          [class.active]="isTreeRoute()"
-          [attr.aria-current]="isTreeRoute() ? 'page' : null"
-        >Tree</a>
+        <div class="view-switch" role="group" aria-label="Choose view">
+          <button
+            type="button"
+            [class.active]="isCardsActive()"
+            [attr.aria-pressed]="isCardsActive()"
+            (click)="setView('cards')"
+          >Cards</button>
+          <button
+            type="button"
+            [class.active]="isListActive()"
+            [attr.aria-pressed]="isListActive()"
+            (click)="setView('list')"
+          >List</button>
+          <button
+            type="button"
+            [class.active]="isTreeRoute()"
+            [attr.aria-pressed]="isTreeRoute()"
+            (click)="setView('tree')"
+          >Tree</button>
+        </div>
       </nav>
     </div>
 
-    <div class="header-right">
+    <div class="header-right header-totals">
       @if (rootSummary(); as speciesTree) {
         <app-count [speciesTree]="speciesTree"></app-count>
       }

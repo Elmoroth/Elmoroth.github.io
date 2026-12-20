@@ -3,30 +3,6 @@
   min-width: 0;
 }
 
-.taxon-breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem;
-  margin-bottom: 0.5rem;
-  color: #555;
-  font-size: 0.78rem;
-}
-
-.taxon-breadcrumb button {
-  padding: 0.15rem 0.25rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-
-.taxon-breadcrumb button:hover {
-  color: #be363a;
-  font-weight: 700;
-}
-
 .card-clade-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 200px;
