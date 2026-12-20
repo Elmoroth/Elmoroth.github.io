@@ -38,6 +38,14 @@ Gebruik deze skill voor onderhoud van de taxonomische dataset en de bijbehorende
    - Echte assetpublicatie vereist `--publish --yes`; deploy wordt door de pipeline zelf niet uitgevoerd.
    - Valideer bestaande assets zonder externe exports met `npm run validate:data`.
 
+## Deploy-checklist
+
+- Deploy alleen na expliciete vraag, vanaf de gecommitte en gepushte branch die gepubliceerd moet worden.
+- Controleer `git status`, voer `npm ci` en `npm run deploy` uit en controleer de predeploy `build:prod`-output.
+- Haal na publicatie `origin/gh-pages` op en noteer de SHA. Bij alleen configuratiewijzigingen kan de SHA ongewijzigd blijven als de assets identiek zijn.
+- Controleer live `/`, `/404.html`, de JS-assets en een onbekende route (HTTP 404).
+- Rapporteer commit, deploystatus en live-controles; bewaar de vorige `gh-pages`-SHA als rollbackreferentie.
+
 ## Randvoorwaarden
 
 - Commit geen ruwe sheet-snapshots, API-sleutels of `.env`-bestanden.
