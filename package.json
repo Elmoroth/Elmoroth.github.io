@@ -6,10 +6,10 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build:prod": "ng build --configuration=production --base-href /avestaxo/",
+    "build:prod": "ng build --configuration=production",
     "predeploy": "npm run build:prod",
-    "deploy": "ng deploy",
-    "build": "ng build --configuration=production --base-href /avestaxo/",
+    "deploy": "angular-cli-ghpages --dir=dist/avestaxo/browser --branch=gh-pages",
+    "build": "ng build --configuration=production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:python": "python -m unittest scripts.data.test_audit_sources scripts.data.test_build_dataset scripts.data.test_review_queue scripts.data.test_pull_and_check scripts.data.test_pipeline scripts.data.test_publish",

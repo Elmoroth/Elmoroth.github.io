@@ -106,15 +106,6 @@
               "devServerTarget": "avestaxo:serve:production"
             }
           }
-        },
-        "deploy": {
-          "builder": "angular-cli-ghpages:deploy",
-          "options": {
-            "baseHref": "/",
-            "deployUrl": "/",
-            "target": "build:production",
-            "dir": "dist/avestaxo/browser"
-          }
         }
       }
     }

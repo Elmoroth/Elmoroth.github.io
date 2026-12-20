@@ -1,5 +1,2 @@
 npm run build:prod
 npx angular-cli-ghpages --dir=dist/avestaxo/browser --branch=gh-pages
-
-
-todo: fix ng deploy

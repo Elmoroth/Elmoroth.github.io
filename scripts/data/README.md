@@ -56,7 +56,7 @@ python -m scripts.data.pipeline \
 
 - `--sheet` gebruikt een bestaande lokale snapshot en is het beste voor reproduceerbare runs. Laat dit argument weg om een verse snapshot op te halen via `--environment` (standaard `environment.development.ts`).
 - `--angular-tests` draait Karma/ChromeHeadless na de datageneratie.
-- `--build` draait daarna de production Angular-build met base href `/avestaxo/`.
+- `--build` draait daarna de production Angular-build met de root-base href `/` voor deze GitHub Pages user-site.
 - `--max-shard-size` en `--max-shard-bytes` worden aan de datasetgenerator doorgegeven.
 - `--publish` is standaard een **dry-run**: er worden geen assetbestanden aangepast. Voor een echte publicatie moet ook `--yes` worden meegegeven: `--publish --yes`.
 - Echte publicatie gebeurt pas na validatie naar `src/assets/taxon/`. Publicatie behoudt ongerelateerde assetbestanden en verwijdert alleen verouderde shards die in het vorige shardmanifest stonden. Deploy wordt niet uitgevoerd.
