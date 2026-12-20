@@ -14,7 +14,7 @@
   </div>
 
   <div class="header-right">
-    @if (speciesTree$ | async; as speciesTree) {
+    @if (rootSummary(); as speciesTree) {
       <app-count [speciesTree]="speciesTree"></app-count>
     }
   </div>

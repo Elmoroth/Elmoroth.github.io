@@ -1,0 +1,76 @@
+@if (header(); as clade) {
+  <header class="card-clade-header">
+    <div class="card-clade-title">
+      <h2>{{ clade.name }}</h2>
+      @if (clade.englishName) {
+        <span>{{ clade.englishName }}</span>
+      }
+      <app-count [speciesTree]="clade"></app-count>
+    </div>
+    @if (clade.notes) {
+      <p class="card-notes">{{ clade.notes }}</p>
+    }
+    @if (clade.asset || clade.picture) {
+      <div class="card-images">
+        @if (clade.asset) {
+          <img
+            [src]="'https://cdn.download.ams.birds.cornell.edu/api/v1/asset/' + clade.asset + '/320'"
+            [alt]="'Picture of ' + (clade.englishName || clade.name)"
+            loading="lazy"
+            decoding="async"
+          />
+        }
+        @if (clade.picture) {
+          <img
+            [src]="'/assets/pics/' + clade.picture"
+            [alt]="'Picture of ' + (clade.englishName || clade.name)"
+            loading="lazy"
+            decoding="async"
+          />
+        }
+      </div>
+    }
+  </header>
+}
+
+<div #viewport class="card-viewport" (scroll)="onScroll($event)">
+  @for (item of visibleItems(); track item.ref.taxonId) {
+    @if (item.ref.kind === 'clade') {
+      @if (item.clade; as clade) {
+        <section
+          class="card-clade-section"
+          [style.padding-left.px]="item.ref.depth * 16"
+          [attr.data-card-clade-id]="item.ref.taxonId"
+        >
+          <div class="card-clade-heading">
+            <h3>{{ clade.name }}</h3>
+            @if (clade.englishName) {
+              <span>{{ clade.englishName }}</span>
+            }
+            <app-count [speciesTree]="clade"></app-count>
+          </div>
+          @if (clade.notes) {
+            <p class="card-clade-notes">{{ clade.notes }}</p>
+          }
+        </section>
+      }
+    } @else {
+      @if (item.group; as group) {
+        <section
+          class="card-group"
+          [style.padding-left.px]="item.ref.depth * 16"
+          [attr.data-card-taxon-id]="item.ref.taxonId"
+        >
+          <app-genusblock [speciesTree]="group.genus"></app-genusblock>
+        </section>
+      }
+    }
+  } @empty {
+    <p class="card-empty">Geen genus-kaarten beschikbaar voor deze selectie.</p>
+  }
+  @if (hasMore()) {
+    <button type="button" class="load-more" (click)="loadMore()">
+      Meer kaarten laden
+    </button>
+  }
+</div>

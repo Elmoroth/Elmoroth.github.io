@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.virtual-viewport {
+  height: calc(100vh - 190px);
+  min-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #e0e0e0;
+  background: #fff;
+}
+
+.virtual-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-content {
+  position: absolute;
+  inset: 0 0 auto;
+  will-change: transform;
+}
+
+.taxon-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.taxon-row.active {
+  background: rgba(190, 54, 58, 0.12);
+}
+
+.expand-button,
+.expand-spacer {
+  width: 2rem;
+  flex: 0 0 2rem;
+  text-align: center;
+}
+
+.expand-button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.taxon-label {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.taxon-name {
+  font-style: italic;
+}
+
+.taxon-label small {
+  overflow: hidden;
+  color: #666;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

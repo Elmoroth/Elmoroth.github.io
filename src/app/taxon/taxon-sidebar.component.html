@@ -1,0 +1,80 @@
+<nav class="taxon-sidebar" aria-label="Positie in de taxonomische boom">
+  @if (breadcrumb().length) {
+    <div class="sidebar-breadcrumb" aria-label="Breadcrumb">
+      @for (item of breadcrumb(); track item.taxonId; let last = $last) {
+        <button
+          #breadcrumbItem
+          type="button"
+          class="breadcrumb-item"
+          [attr.data-taxon-id]="item.taxonId"
+          (click)="select.emit(item.taxonId)"
+        >
+          {{ item.name }}
+        </button>
+        @if (!last) {
+          <span class="breadcrumb-separator">/</span>
+        }
+      }
+    </div>
+  }
+
+  <div class="sidebar-section-title">Clades</div>
+  @for (row of visibleSiblingRows(); track row.node.taxonId) {
+    <section class="sidebar-clade" [class.current]="row.node.taxonId === selectedTaxonId()">
+      <button
+        #sidebarRow
+        type="button"
+        class="sidebar-row"
+        [class.active]="row.node.taxonId === activeTaxonId() || row.node.taxonId === selectedTaxonId()"
+        [attr.aria-expanded]="row.node.taxonId === selectedTaxonId()"
+        [attr.data-taxon-id]="row.node.taxonId"
+        (click)="select.emit(row.node.taxonId)"
+      >
+        <span class="sidebar-label">
+          <span class="sidebar-rank">{{ row.node.rank }}</span>
+          <span class="sidebar-name">{{ row.node.name }}</span>
+        </span>
+        <span class="sidebar-toggle-icon" aria-hidden="true">
+          {{ row.node.taxonId === selectedTaxonId() ? '−' : '+' }}
+        </span>
+        <app-count [speciesTree]="row"></app-count>
+      </button>
+
+      @if (row.node.taxonId === selectedTaxonId()) {
+        <div class="sidebar-children">
+          @for (child of rows(); track child.node.taxonId) {
+            <button
+              #sidebarRow
+              type="button"
+              class="sidebar-row sidebar-child"
+              [class.active]="child.node.taxonId === activeTaxonId()"
+              [attr.data-taxon-id]="child.node.taxonId"
+              (click)="select.emit(child.node.taxonId)"
+            >
+              <span class="sidebar-label">
+                <span class="sidebar-rank">{{ child.node.rank }}</span>
+                <span class="sidebar-name">{{ child.node.name }}</span>
+              </span>
+              <app-count [speciesTree]="child"></app-count>
+            </button>
+          } @empty {
+            <span class="sidebar-empty">Geen clades tot subtribe</span>
+          }
+        </div>
+      }
+    </section>
+  } @empty {
+    <span class="sidebar-empty">Geen clade beschikbaar</span>
+  }
+
+  @if (siblingRows().length > 1) {
+    <button
+      type="button"
+      class="sidebar-context-toggle"
+      [attr.aria-expanded]="showSiblings()"
+      (click)="toggleSiblings()"
+    >
+      {{ showSiblings() ? 'Verberg siblings' : 'Toon siblings' }}
+    </button>
+  }
+</nav>

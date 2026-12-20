@@ -531,81 +531,195 @@ def link_parents(
         parent_objects[id(node)] = parent
 
 
-def assign_shards(
-    taxa: list[dict[str, object]], max_shard_size: int = 2000
-) -> list[dict[str, object]]:
-    if max_shard_size < 1:
-        raise ValueError("max_shard_size must be at least 1")
+STRUCTURE_FIELDS = (
+    "taxonId",
+    "parentId",
+    "rank",
+    "name",
+    "shardId",
+    "familyId",
+    "category",
+    "epochMask",
+    "countExtant",
+    "countExtinct",
+    "countFossil",
+)
 
+
+def add_precomputed_counts(taxa: list[dict[str, object]]) -> None:
+    """Add static species counts to every node in the canonical tree."""
     children: dict[str, list[dict[str, object]]] = defaultdict(list)
     for node in taxa:
         if node["parentId"]:
             children[str(node["parentId"])].append(node)
 
-    sizes: dict[int, int] = {}
-    visiting: set[int] = set()
-
-    def subtree_size(node: dict[str, object]) -> int:
-        node_key = id(node)
-        if node_key in sizes:
-            return sizes[node_key]
-        if node_key in visiting:
-            raise ValueError("Cannot shard a cyclic taxon graph")
-        visiting.add(node_key)
-        sizes[node_key] = 1 + sum(
-            subtree_size(child) for child in children.get(str(node["taxonId"]), [])
+    def visit(node: dict[str, object]) -> tuple[int, int, int]:
+        node["epochMask"] = sum(
+            1 << index
+            for index, epoch in enumerate(EPOCH_COLUMNS)
+            if node.get(epoch)
         )
-        visiting.remove(node_key)
-        return sizes[node_key]
+        own = [0, 0, 0]
+        if normalize_rank(node.get("rank")) == "species":
+            category = str(node.get("category") or "").upper()
+            if category == "FO":
+                own[2] = 1
+            elif category == "EX":
+                own[1] = 1
+            else:
+                own[0] = 1
+
+        totals = own
+        for child in children.get(str(node["taxonId"]), []):
+            child_counts = visit(child)
+            totals = [total + child for total, child in zip(totals, child_counts)]
+
+        node["countExtant"], node["countExtinct"], node["countFossil"] = totals
+        return totals
 
     root = next(node for node in taxa if node["taxonId"] == ROOT_ID)
-    root["shardId"] = ROOT_ID
-    subtree_size(root)
+    visit(root)
+
+
+def _json_size(payload: object) -> int:
+    serialized = json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":")
+    ) + "\n"
+    return len(serialized.encode("utf-8"))
+
+
+def assign_shards(
+    taxa: list[dict[str, object]],
+    max_shard_size: int = 2000,
+    max_shard_bytes: int | None = None,
+) -> list[dict[str, object]]:
+    """Assign every taxon to one family-aware, size-bounded shard.
+
+    A shard segment stops at family boundaries. This prevents a small order
+    from swallowing all of its families while still allowing small families
+    to be stored as one shard. Oversized segments are split recursively.
+    """
+    if max_shard_size < 1:
+        raise ValueError("max_shard_size must be at least 1")
+    if max_shard_bytes is not None and max_shard_bytes < 1:
+        raise ValueError("max_shard_bytes must be at least 1")
+
+    children: dict[str, list[dict[str, object]]] = defaultdict(list)
+    by_id: dict[str, dict[str, object]] = {}
+    for node in taxa:
+        by_id[str(node["taxonId"])] = node
+        if node["parentId"]:
+            children[str(node["parentId"])].append(node)
+
+    def is_family(node: dict[str, object]) -> bool:
+        return normalize_rank(node.get("rank")) == "family"
+
+    def assign_family_ids() -> None:
+        for node in taxa:
+            current = node
+            visited: set[str] = set()
+            family_id = None
+            while current is not None:
+                current_id = str(current["taxonId"])
+                if current_id in visited:
+                    break
+                visited.add(current_id)
+                if is_family(current):
+                    family_id = current_id
+                    break
+                parent_id = current.get("parentId")
+                if not parent_id:
+                    break
+                current = by_id.get(str(parent_id))
+            node["familyId"] = family_id
+
+    assign_family_ids()
     entries: list[dict[str, object]] = []
 
-    def make_shard(
-        node: dict[str, object], *, include_descendants: bool = True
-    ) -> None:
-        shard_id = str(node["taxonId"])
-        stack = [node] if include_descendants else []
-        count = 0
-        if not include_descendants:
+    def shard_bytes(root_node: dict[str, object], nodes: list[dict[str, object]]) -> int:
+        shard_id = str(root_node["taxonId"])
+        payload_nodes = []
+        for node in nodes:
+            payload_node = dict(node)
+            payload_node["shardId"] = shard_id
+            payload_nodes.append(payload_node)
+        return _json_size({"version": 1, "rootId": shard_id, "taxa": payload_nodes})
+
+    def make_shard(root_node: dict[str, object], nodes: list[dict[str, object]]) -> None:
+        shard_id = str(root_node["taxonId"])
+        for node in nodes:
             node["shardId"] = shard_id
-            count = 1
-        while stack:
-            current = stack.pop()
-            current["shardId"] = shard_id
-            count += 1
-            stack.extend(children.get(str(current["taxonId"]), []))
         entries.append(
             {
+                # Keep taxonId for compatibility with the existing shard writer.
                 "taxonId": shard_id,
-                "parentId": node["parentId"],
-                "name": node["name"],
-                "rank": node["rank"],
+                "shardId": shard_id,
+                "rootId": shard_id,
+                "parentId": root_node["parentId"],
+                "familyId": root_node.get("familyId"),
+                "name": root_node["name"],
+                "rank": root_node["rank"],
                 "file": re.sub(r"[^A-Za-z0-9_-]", "_", shard_id) + ".json",
-                "taxonCount": count,
+                "taxonCount": len(nodes),
+                "bytes": shard_bytes(root_node, nodes),
             }
         )
 
-    def visit(node: dict[str, object], *, is_root: bool = False) -> None:
-        node_children = children.get(str(node["taxonId"]), [])
-        if is_root:
-            for child in node_children:
-                visit(child)
-            return
-        if sizes[id(node)] <= max_shard_size or not node_children:
-            make_shard(node)
-            return
-        make_shard(node, include_descendants=False)
-        for child in node_children:
-            visit(child)
+    def collect_segment(
+        node: dict[str, object],
+    ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+        """Collect a shard candidate, stopping at nested family boundaries."""
+        segment: list[dict[str, object]] = []
+        boundaries: list[dict[str, object]] = []
+        stack = [node]
+        while stack:
+            current = stack.pop()
+            if current is not node and is_family(current):
+                boundaries.append(current)
+                continue
+            segment.append(current)
+            node_children = children.get(str(current["taxonId"]), [])
+            stack.extend(reversed(node_children))
+        return segment, boundaries
 
-    visit(root, is_root=True)
+    def fits(root_node: dict[str, object], nodes: list[dict[str, object]]) -> bool:
+        if len(nodes) > max_shard_size:
+            return False
+        return max_shard_bytes is None or shard_bytes(root_node, nodes) <= max_shard_bytes
+
+    def partition(node: dict[str, object]) -> None:
+        segment, boundaries = collect_segment(node)
+        if fits(node, segment):
+            make_shard(node, segment)
+            for boundary in boundaries:
+                partition(boundary)
+            return
+
+        # A single node can exceed the byte limit; it cannot be split further.
+        make_shard(node, [node])
+        for child in children.get(str(node["taxonId"]), []):
+            partition(child)
+
+    root = by_id[ROOT_ID]
+    make_shard(root, [root])
+    for child in children.get(ROOT_ID, []):
+        partition(child)
+
     unassigned = [node["name"] for node in taxa if "shardId" not in node]
     if unassigned:
         raise ValueError(f"Taxa not connected to a shard: {unassigned[:10]}")
     return entries
+
+
+def make_structure(taxa: list[dict[str, object]]) -> dict[str, object]:
+    return {
+        "version": 1,
+        "rootId": ROOT_ID,
+        "taxa": [
+            {field: node.get(field) for field in STRUCTURE_FIELDS}
+            for node in taxa
+        ],
+    }
 
 
 def make_summary(taxa: list[dict[str, object]]) -> dict[str, object]:
@@ -640,6 +754,7 @@ def build_dataset(
     avilist_sheet: str = "AviList v2026",
     clements_sheet: str = "Clements v2026",
     max_shard_size: int = 2000,
+    max_shard_bytes: int | None = None,
 ) -> dict[str, object]:
     avilist_rows = read_xlsx_rows(avilist_path, avilist_sheet)
     clements_rows = read_xlsx_rows(clements_path, clements_sheet)
@@ -701,13 +816,16 @@ def build_dataset(
         del node["_candidates"]
 
     taxa = [root] + nodes
-    shard_index = assign_shards(taxa, max_shard_size)
+    add_precomputed_counts(taxa)
+    shard_index = assign_shards(taxa, max_shard_size, max_shard_bytes)
     summary = make_summary(taxa)
     summary["shardCount"] = len(shard_index)
     summary["maxShardSize"] = max_shard_size
+    summary["maxShardBytes"] = max_shard_bytes
     issue_counts = Counter(issue["code"] for issue in issues)
     return {
         "taxa": {"version": 1, "rootId": ROOT_ID, "taxa": taxa},
+        "structure": make_structure(taxa),
         "crosswalk": {"version": 1, "entries": crosswalk},
         "clades": {"version": 1, "entries": shard_index},
         "summary": summary,
@@ -725,13 +843,14 @@ def write_json(path: Path, payload: object, *, pretty: bool = False) -> None:
         options["indent"] = 2
     else:
         options["separators"] = (",", ":")
-    path.write_text(json.dumps(payload, **options) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(payload, **options) + "\n").encode("utf-8"))
 
 
 def write_dataset(dataset: dict[str, object], output_directory: str | Path) -> None:
     output = Path(output_directory)
     output.mkdir(parents=True, exist_ok=True)
     write_json(output / "taxa.json", dataset["taxa"])
+    write_json(output / "structure.json", dataset["structure"])
     write_json(output / "crosswalk.json", dataset["crosswalk"])
     write_json(output / "summary.json", dataset["summary"], pretty=True)
     write_json(output / "validation.json", dataset["validation"], pretty=True)
@@ -743,7 +862,7 @@ def write_dataset(dataset: dict[str, object], output_directory: str | Path) -> N
     clades_directory = output / "clades"
     clades_directory.mkdir(parents=True, exist_ok=True)
     for entry in dataset["clades"]["entries"]:
-        shard_id = str(entry["taxonId"])
+        shard_id = str(entry["shardId"])
         write_json(
             clades_directory / str(entry["file"]),
             {"version": 1, "rootId": shard_id, "taxa": taxa_by_shard[shard_id]},
@@ -760,6 +879,7 @@ def main() -> None:
     parser.add_argument("--clements-sheet", default="Clements v2026")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--max-shard-size", type=int, default=2000)
+    parser.add_argument("--max-shard-bytes", type=int)
     args = parser.parse_args()
 
     dataset = build_dataset(
@@ -769,6 +889,7 @@ def main() -> None:
         avilist_sheet=args.avilist_sheet,
         clements_sheet=args.clements_sheet,
         max_shard_size=args.max_shard_size,
+        max_shard_bytes=args.max_shard_bytes,
     )
     write_dataset(dataset, args.output_dir)
     print(json.dumps(dataset["summary"], ensure_ascii=False, indent=2))

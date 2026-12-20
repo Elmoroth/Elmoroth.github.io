@@ -1,25 +1,28 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { BigmenuComponent } from '../bigmenu/bigmenu.component';
 import { BigmenuService } from '../bigmenu/bigmenu.service';
 import { CountComponent } from '../count/count.component';
-import { SpeciesService } from '../species/species.service';
+import { TaxonStoreService } from '../taxon/taxon-store.service';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterModule, BigmenuComponent, CountComponent, AsyncPipe],
+  imports: [RouterModule, BigmenuComponent, CountComponent],
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
-  private readonly speciesService = inject(SpeciesService);
+  readonly store = inject(TaxonStoreService);
   readonly menuService = inject(BigmenuService);
 
-  readonly speciesTree$ = this.speciesService.getSpeciesByMain('Aves');
+  readonly rootSummary = this.store.rootSummary;
   readonly isMenuOpen = this.menuService.isOpen;
+
+  constructor() {
+    void this.store.initialize().catch(() => undefined);
+  }
 
   toggleMenu(): void {
     this.menuService.toggle();

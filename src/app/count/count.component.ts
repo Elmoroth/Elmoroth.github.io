@@ -1,5 +1,9 @@
 import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
-import { Species } from '../species/species';
+export interface CountableTaxon {
+  countExtant?: number;
+  countExtinct?: number;
+  countFossil?: number;
+}
 
 @Component({
   selector: 'app-count',
@@ -9,7 +13,7 @@ import { Species } from '../species/species';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CountComponent {
-  readonly speciesTree = input.required<Species>();
+  readonly speciesTree = input.required<CountableTaxon>();
 
   readonly hasExtant = computed(() => (this.speciesTree()?.countExtant ?? 0) > 0);
   readonly hasExtinct = computed(() => (this.speciesTree()?.countExtinct ?? 0) > 0);

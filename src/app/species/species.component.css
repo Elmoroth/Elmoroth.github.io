@@ -172,3 +172,30 @@
   font-size: 0.82rem;
   cursor: pointer;
 }
+
+.active-taxon-details {
+  max-height: 40vh;
+  overflow-y: auto;
+  margin-top: 1rem;
+  border-top: 1px solid #e0e0e0;
+}
+
+.view-mode-switch {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.view-mode-switch button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.view-mode-switch button.active {
+  background: #542344;
+  color: #fff;
+}

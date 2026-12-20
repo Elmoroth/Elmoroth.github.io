@@ -1,25 +1,29 @@
-import { 
-  Component, 
-  ChangeDetectionStrategy, 
-  inject, 
-  signal, 
-  computed, 
-  ElementRef, 
-  OnDestroy,
-  afterRenderEffect
-} from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
-import { toSignal, toObservable } from '@angular/core/rxjs-interop';
-import { switchMap, of, combineLatest, map } from 'rxjs';
-import { SpeciesService, EpochFilters } from './species.service';
-import { FamilyTreeService } from '../familytree/familytree.service';
-import { SpeciestreeComponent } from '../speciestree/speciestree.component';
-import { FamilyTreeComponent } from '../familytree/familytree.component';
-import { Species } from './species';
-import { FamilyTree } from '../familytree/familytree';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { TaxonStoreService } from '../taxon/taxon-store.service';
+import {
+  TaxonVisibleRange,
+  VirtualTaxonListComponent,
+} from '../taxon/virtual-taxon-list.component';
+import { TaxonSidebarComponent } from '../taxon/taxon-sidebar.component';
+import { TaxonCardListComponent } from '../taxon/taxon-card-list.component';
+import { TaxonCardItem } from '../taxon/taxon.models';
+import { SpeciesblockComponent } from '../speciesblock/speciesblock.component';
+import { EpochFilters } from './species.service';
 
 export type EpochKey = keyof EpochFilters['epochs'];
+export type TaxonViewMode = 'cards' | 'list';
 
 export const EPOCH_KEYS: EpochKey[] = [
   'cretaceous',
@@ -36,33 +40,30 @@ export const EPOCH_KEYS: EpochKey[] = [
   selector: 'app-species',
   standalone: true,
   imports: [
-    SpeciestreeComponent, 
-    FamilyTreeComponent, 
-    RouterModule, 
-    TitleCasePipe
+    TitleCasePipe,
+    VirtualTaxonListComponent,
+    TaxonSidebarComponent,
+    TaxonCardListComponent,
+    SpeciesblockComponent,
   ],
   templateUrl: './species.component.html',
-  styleUrls: ['./species.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './species.component.css',
 })
-export class SpeciesComponent implements OnDestroy {
+export class SpeciesComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
-  private readonly speciesService = inject(SpeciesService);
-  private readonly familyTreeService = inject(FamilyTreeService);
-  private readonly elementRef = inject(ElementRef);
+  private readonly router = inject(Router);
+  private routeSubscription?: Subscription;
+
+  readonly store = inject(TaxonStoreService);
+  @ViewChild(VirtualTaxonListComponent) private virtualList?: VirtualTaxonListComponent;
+  @ViewChild(TaxonCardListComponent) private cardList?: TaxonCardListComponent;
 
   readonly epochKeys = EPOCH_KEYS;
-
-  private observer?: IntersectionObserver;
-  private isProgrammaticScroll = false;
-  private programmaticScrollTimeout?: ReturnType<typeof setTimeout>;
-  private pendingCladeId: string | null = null;
-
-  // UI State Signals
-  readonly activeCladeId = signal<string | null>(null);
-  readonly showTreeSidebar = signal<boolean>(true);
-  readonly showFossils = signal<boolean>(true);
-  readonly showEpochMenu = signal<boolean>(false);
+  readonly viewMode = signal<TaxonViewMode>('cards');
+  readonly showTreeSidebar = signal(true);
+  readonly showFossils = signal(true);
+  readonly showEpochMenu = signal(false);
+  readonly loadError = signal<string | null>(null);
 
   readonly epochFilters = signal<EpochFilters['epochs']>({
     cretaceous: false,
@@ -79,46 +80,68 @@ export class SpeciesComponent implements OnDestroy {
     showFossils: this.showFossils(),
     epochs: this.epochFilters(),
   }));
-
-  // Route reactive signals
-  readonly routeId$ = this.route.paramMap.pipe(
-    map((params) => params.get('id'))
-  );
-
-  readonly currentFragment = toSignal(this.route.fragment, { initialValue: null });
-
-  // Strictly typed data signals using toSignal
-  readonly species = toSignal<Species | null>(
-    combineLatest([this.routeId$, toObservable(this.activeFilters)]).pipe(
-      switchMap(([id, filters]) =>
-        id ? this.speciesService.getSpeciesByMain(id, filters) : of(null)
-      )
-    ),
-    { initialValue: null }
-  );
-
-  readonly partialtree = toSignal<FamilyTree | null>(
-    this.routeId$.pipe(
-      switchMap((id) => (id ? this.familyTreeService.getPartialTree(id) : of(null)))
-    ),
-    { initialValue: null }
-  );
+  readonly activeSpecies = computed(() => {
+    const id = this.store.activeTaxonId();
+    return id ? this.store.getSummary(id) : null;
+  });
 
   constructor() {
-    afterRenderEffect(() => {
-      const spData = this.species();
-      const ptData = this.partialtree();
-      const frag = this.currentFragment();
+    effect(() => this.store.setFilters(this.activeFilters()));
+  }
 
-      if (spData && ptData) {
-        this.setupScrollSync();
+  ngOnInit(): void {
+    this.routeSubscription = this.route.paramMap.subscribe((params) => {
+      const id = params.get('id');
+      void this.openClade(id ?? this.store.rootId());
+    });
+  }
 
-        const targetClade = frag || this.pendingCladeId;
-        if (targetClade) {
-          this.scrollToClade(targetClade);
-          this.pendingCladeId = null;
-        }
+  ngOnDestroy(): void {
+    this.routeSubscription?.unsubscribe();
+  }
+
+  async openClade(idOrName: string): Promise<void> {
+    this.loadError.set(null);
+    try {
+      await this.store.initialize();
+      const id = this.store.resolveTaxonId(idOrName);
+      if (!id) throw new Error(`Clade with id "${idOrName}" not found`);
+      this.store.setMainRoot(id);
+      this.cardList?.reset();
+      await this.store.expandPath(id);
+      this.store.setActiveTaxon(id);
+      setTimeout(() => {
+        const activeId = this.store.activeTaxonId();
+        if (activeId) this.virtualList?.scrollToTaxon(activeId);
+      });
+    } catch (error: unknown) {
+      this.loadError.set(error instanceof Error ? error.message : 'Clade could not be loaded');
+    }
+  }
+
+  async navigateToClade(idOrName: string): Promise<void> {
+    this.loadError.set(null);
+    try {
+      await this.store.initialize();
+      const id = this.store.resolveTaxonId(idOrName);
+      if (!id) throw new Error(`Clade with id "${idOrName}" not found`);
+      if (this.route.snapshot.paramMap.get('id') === id) {
+        await this.openClade(id);
+      } else {
+        await this.router.navigate(['/clade', id]);
       }
+    } catch (error: unknown) {
+      this.loadError.set(error instanceof Error ? error.message : 'Clade could not be loaded');
+    }
+  }
+
+  setViewMode(mode: TaxonViewMode): void {
+    this.viewMode.set(mode);
+  }
+
+  onCardItemsVisible(items: TaxonCardItem[]): void {
+    void this.store.ensureCardItemsLoaded(items).catch((error: unknown) => {
+      this.loadError.set(error instanceof Error ? error.message : 'Shard could not be loaded');
     });
   }
 
@@ -134,7 +157,7 @@ export class SpeciesComponent implements OnDestroy {
   }
 
   toggleEpochMenu(): void {
-    this.showEpochMenu.update((visible) => !visible);
+    this.showEpochMenu.update((open) => !open);
   }
 
   toggleEpoch(epoch: EpochKey): void {
@@ -145,91 +168,29 @@ export class SpeciesComponent implements OnDestroy {
   }
 
   selectAllEpochs(selected: boolean): void {
-    const updated = this.epochKeys.reduce((acc, key) => {
-      acc[key] = selected;
-      return acc;
-    }, {} as EpochFilters['epochs']);
-
-    this.epochFilters.set(updated);
+    this.epochFilters.set(
+      this.epochKeys.reduce((state, epoch) => {
+        state[epoch] = selected;
+        return state;
+      }, {} as EpochFilters['epochs']),
+    );
   }
 
-  private setupScrollSync(): void {
-    this.observer?.disconnect();
-
-    const targets = this.elementRef.nativeElement.querySelectorAll('[data-clade]');
-    if (!targets.length) return;
-
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        if (this.isProgrammaticScroll) return;
-
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const cladeId = entry.target.getAttribute('data-clade');
-            if (cladeId && cladeId !== this.activeCladeId()) {
-              this.activeCladeId.set(cladeId);
-              this.scrollToSidebarNode(cladeId);
-            }
-          }
-        });
-      },
-      {
-        rootMargin: '-130px 0px -70% 0px',
-        threshold: 0,
-      }
-    );
-
-    targets.forEach((el: Element) => this.observer?.observe(el));
-  }
-
-  private scrollToSidebarNode(cladeId: string): void {
-    const sidebarNode = this.elementRef.nativeElement.querySelector(
-      `[data-tree-node="${cladeId}"]`
-    );
-
-    sidebarNode?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-      inline: 'nearest',
+  toggleRow(id: string): void {
+    this.store.setActiveTaxon(id);
+    void this.store.toggleExpanded(id).catch((error: unknown) => {
+      this.loadError.set(error instanceof Error ? error.message : 'Shard could not be loaded');
     });
   }
 
-  onSidebarNodeClick(cladeId: string): void {
-    const target = this.elementRef.nativeElement.querySelector(`[data-clade="${cladeId}"]`);
-    if (target) {
-      this.scrollToClade(cladeId);
-    } else {
-      this.pendingCladeId = cladeId;
-    }
+  selectMainRow(id: string): void {
+    this.store.setActiveTaxon(id);
   }
 
-  private scrollToClade(cladeId: string): void {
-    const target = this.elementRef.nativeElement.querySelector(`[data-clade="${cladeId}"]`);
-    if (!target) return;
-
-    this.isProgrammaticScroll = true;
-    this.activeCladeId.set(cladeId);
-
-    target.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
+  onVisibleRange(range: TaxonVisibleRange): void {
+    const rows = this.store.mainRows();
+    void this.store.ensureRowsLoaded(rows.slice(range.start, range.end)).catch((error: unknown) => {
+      this.loadError.set(error instanceof Error ? error.message : 'Shard could not be loaded');
     });
-
-    this.scrollToSidebarNode(cladeId);
-
-    if (this.programmaticScrollTimeout) {
-      clearTimeout(this.programmaticScrollTimeout);
-    }
-
-    this.programmaticScrollTimeout = setTimeout(() => {
-      this.isProgrammaticScroll = false;
-    }, 700);
-  }
-
-  ngOnDestroy(): void {
-    this.observer?.disconnect();
-    if (this.programmaticScrollTimeout) {
-      clearTimeout(this.programmaticScrollTimeout);
-    }
   }
 }

@@ -1,0 +1,43 @@
+<div #viewport class="virtual-viewport" (scroll)="onScroll($event)">
+  <div class="virtual-spacer" [style.height.px]="rows().length * rowHeight">
+    <div
+      class="virtual-content"
+      [style.transform]="'translateY(' + start() * rowHeight + 'px)'"
+    >
+      @for (row of visibleRows(); track row.node.taxonId) {
+        <div
+          class="taxon-row"
+          [class.active]="row.node.taxonId === activeTaxonId()"
+          [style.height.px]="rowHeight"
+          [attr.data-taxon-id]="row.node.taxonId"
+        >
+          @if (row.hasChildren) {
+            <button
+              type="button"
+              class="expand-button"
+              [attr.aria-expanded]="row.expanded"
+              [attr.aria-label]="row.expanded ? 'Inklappen' : 'Uitklappen'"
+              (click)="toggle.emit(row.node.taxonId)"
+            >
+              {{ row.expanded ? '−' : '+' }}
+            </button>
+          } @else {
+            <span class="expand-spacer" aria-hidden="true"></span>
+          }
+          <button
+            type="button"
+            class="taxon-label"
+            [style.padding-left.px]="row.depth * 16"
+            (click)="select.emit(row.node.taxonId)"
+          >
+            <span class="taxon-name">{{ row.node.name }}</span>
+            @if (row.detail?.englishName) {
+              <small>{{ row.detail?.englishName }}</small>
+            }
+          </button>
+          <app-count [speciesTree]="row"></app-count>
+        </div>
+      }
+    </div>
+  </div>
+</div>

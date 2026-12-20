@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.data.build_dataset import ROOT_ID, build_dataset
+from scripts.data.build_dataset import ROOT_ID, build_dataset, write_dataset
 
 
 def current_row(rank: str, name: str, parent: str = "", category: str = "") -> list[str]:
@@ -412,8 +412,137 @@ class BuildDatasetTests(unittest.TestCase):
         self.assertEqual(result["summary"]["maxShardSize"], 1)
         self.assertEqual(
             sum(entry["taxonCount"] for entry in result["clades"]["entries"]),
-            len(taxa) - 1,
+            len(taxa),
         )
+
+    def test_family_shards_structure_and_precomputed_counts(self) -> None:
+        header = [""] * 33
+        result = self.build(
+            [
+                header,
+                current_row("Family", "Family A", "Aves"),
+                current_row("genus", "Genus A", "Family A"),
+                current_row("species", "Genus A extant", "Genus A", "LC"),
+                current_row("species", "Genus A extinct", "Genus A", "EX"),
+                current_row("species", "Genus A fossil", "Genus A", "FO"),
+            ],
+            [["header"]],
+            [["header"]],
+        )
+
+        taxa = result["taxa"]["taxa"]
+        by_name = {node["name"]: node for node in taxa}
+        family_id = by_name["Family A"]["taxonId"]
+        for name in ("Family A", "Genus A", "Genus A extant", "Genus A extinct", "Genus A fossil"):
+            self.assertEqual(by_name[name]["shardId"], family_id)
+            self.assertEqual(by_name[name]["familyId"], family_id)
+
+        self.assertEqual(by_name["Family A"]["countExtant"], 1)
+        self.assertEqual(by_name["Family A"]["countExtinct"], 1)
+        self.assertEqual(by_name["Family A"]["countFossil"], 1)
+        self.assertEqual(by_name["Aves"]["countExtant"], 1)
+
+        structure_by_name = {
+            node["name"]: node for node in result["structure"]["taxa"]
+        }
+        self.assertEqual(structure_by_name["Family A"]["countFossil"], 1)
+        self.assertEqual(structure_by_name["Family A"]["familyId"], family_id)
+
+        shard_ids = {entry["shardId"] for entry in result["clades"]["entries"]}
+        self.assertIn(ROOT_ID, shard_ids)
+        self.assertTrue(all(node["shardId"] in shard_ids for node in taxa))
+
+    def test_large_family_is_split_without_losing_family_id(self) -> None:
+        header = [""] * 33
+        result = self.build(
+            [
+                header,
+                current_row("family", "Family A", "Aves"),
+                current_row("genus", "Genus A", "Family A"),
+                current_row("species", "Genus A one", "Genus A"),
+                current_row("species", "Genus A two", "Genus A"),
+            ],
+            [["header"]],
+            [["header"]],
+            max_shard_size=3,
+        )
+
+        by_name = {node["name"]: node for node in result["taxa"]["taxa"]}
+        family_id = by_name["Family A"]["taxonId"]
+        genus_id = by_name["Genus A"]["taxonId"]
+        entries = {entry["shardId"]: entry for entry in result["clades"]["entries"]}
+        self.assertEqual(entries[family_id]["taxonCount"], 1)
+        self.assertEqual(entries[genus_id]["taxonCount"], 3)
+        self.assertEqual(by_name["Genus A"]["shardId"], genus_id)
+        self.assertEqual(by_name["Genus A one"]["shardId"], genus_id)
+        self.assertEqual(by_name["Genus A two"]["shardId"], genus_id)
+        self.assertEqual(by_name["Genus A one"]["familyId"], family_id)
+
+    def test_higher_clade_does_not_absorb_family_shard(self) -> None:
+        header = [""] * 33
+        result = self.build(
+            [
+                header,
+                current_row("order", "Order A", "Aves"),
+                current_row("family", "Family A", "Order A"),
+                current_row("genus", "Genus A", "Family A"),
+                current_row("species", "Genus A species", "Genus A"),
+            ],
+            [["header"]],
+            [["header"]],
+        )
+
+        by_name = {node["name"]: node for node in result["taxa"]["taxa"]}
+        entries = {entry["shardId"]: entry for entry in result["clades"]["entries"]}
+        order_id = by_name["Order A"]["taxonId"]
+        family_id = by_name["Family A"]["taxonId"]
+        self.assertEqual(entries[order_id]["taxonCount"], 1)
+        self.assertEqual(entries[family_id]["taxonCount"], 3)
+        self.assertNotEqual(by_name["Family A"]["shardId"], order_id)
+
+    def test_structure_contains_filter_metadata(self) -> None:
+        fossil = current_row("species", "Species A", "Aves", "FO")
+        fossil[17] = "X"
+        result = self.build(
+            [[""] * 33, fossil],
+            [["header"]],
+            [["header"]],
+        )
+        species = next(
+            node for node in result["structure"]["taxa"] if node["name"] == "Species A"
+        )
+        self.assertEqual(species["category"], "FO")
+        self.assertEqual(species["epochMask"], 1)
+
+    def test_write_dataset_outputs_structure_and_root_shard(self) -> None:
+        import json
+        import tempfile
+        from pathlib import Path
+
+        result = self.build(
+            [
+                [""] * 33,
+                current_row("family", "Family A", "Aves"),
+                current_row("species", "Species A", "Family A"),
+            ],
+            [["header"]],
+            [["header"]],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            write_dataset(result, directory)
+            output = Path(directory)
+            structure = json.loads((output / "structure.json").read_text(encoding="utf-8"))
+            manifest = json.loads(
+                (output / "clades" / "index.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(structure["rootId"], ROOT_ID)
+            self.assertTrue((output / "clades" / "root-aves.json").exists())
+            self.assertIn(ROOT_ID, {entry["shardId"] for entry in manifest["entries"]})
+            root_entry = next(entry for entry in manifest["entries"] if entry["shardId"] == ROOT_ID)
+            self.assertEqual(
+                root_entry["bytes"],
+                (output / "clades" / "root-aves.json").stat().st_size,
+            )
 
 
 if __name__ == "__main__":
