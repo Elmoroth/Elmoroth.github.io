@@ -1,2 +1,0 @@
-import{J as fy,it as wa,q as fv,v as Da}from"./main-W7BYCTE5.js";var d=(()=>{class e{static{this.ɵfac=function(t){return new(t||e)}}static{this.ɵcmp=fy({type:e,selectors:[[`app-page-not-found`]],decls:2,vars:0,template:function(t,c){t&1&&(Da(0,`p`),fv(1,` Page not found!
-`),wa())},encapsulation:2,changeDetection:1})}}return e})();export{d as PageNotFoundComponent};
