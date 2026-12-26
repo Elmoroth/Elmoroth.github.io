@@ -1,20 +1,21 @@
 <header>
   <div class="header-inner">
     <div class="header-left">
-      <a [routerLink]="['/']" class="logo">
-        <img class="brand-logo" src="/assets/wallcreeper.png" alt="logo" aria-hidden="true">
+      <a [routerLink]="['/']" class="logo" (click)="closeMenu(); closeFossilMenu()">
+        <img class="brand-logo" src="/assets/wallcreeper.png" alt="AvesTaxo">
       </a>
+      <button
+        type="button"
+        (click)="$event.stopPropagation(); toggleMenu()"
+        class="nav-pill"
+        [class.active]="isMenuOpen()"
+        aria-controls="familymenu"
+        [attr.aria-expanded]="isMenuOpen()"
+      >Index <span class="caret" aria-hidden="true">▾</span></button>
     </div>
 
     <div class="header-center">
       <nav class="menubar" aria-label="Main navigation">
-        <button
-          type="button"
-          (click)="$event.stopPropagation(); toggleMenu()"
-          class="menuitem"
-          aria-controls="familymenu"
-          [attr.aria-expanded]="isMenuOpen()"
-        >Index</button>
         <div class="view-switch" role="group" aria-label="Choose view">
           <button
             type="button"
@@ -34,6 +35,67 @@
             [attr.aria-pressed]="isTreeRoute()"
             (click)="setView('tree')"
           >Tree</button>
+        </div>
+
+        <div class="fossil-control">
+          <button
+            type="button"
+            class="nav-pill fossil-pill"
+            [class.active]="showFossils()"
+            [class.open]="isFossilMenuOpen()"
+            aria-controls="fossil-popover"
+            [attr.aria-expanded]="isFossilMenuOpen()"
+            (click)="$event.stopPropagation(); toggleFossilMenu()"
+          >
+            <span class="fossil-symbol" aria-hidden="true">†</span>
+            <span class="fossil-label">Fossils</span>
+            @if (showFossils()) {
+              <span class="fossil-badge">{{ activeEpochCount() }}</span>
+            }
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+
+          @if (isFossilMenuOpen()) {
+            <div
+              id="fossil-popover"
+              class="fossil-popover"
+              role="dialog"
+              aria-label="Fossil filters"
+              (click)="$event.stopPropagation()"
+            >
+              <label class="popover-master">
+                <input
+                  type="checkbox"
+                  [checked]="showFossils()"
+                  (change)="toggleFossils()"
+                />
+                <span>Show fossils</span>
+              </label>
+
+              <div class="popover-section" [class.disabled]="!showFossils()">
+                <div class="popover-header">
+                  <span>Epochs</span>
+                  <div class="popover-links">
+                    <button type="button" [disabled]="!showFossils()" (click)="selectAllEpochs(true)">All</button>
+                    <button type="button" [disabled]="!showFossils()" (click)="selectAllEpochs(false)">None</button>
+                  </div>
+                </div>
+                <div class="epoch-grid">
+                  @for (epoch of epochKeys; track epoch) {
+                    <label class="epoch-option">
+                      <input
+                        type="checkbox"
+                        [disabled]="!showFossils()"
+                        [checked]="epochFilters()[epoch]"
+                        (change)="toggleEpoch(epoch)"
+                      />
+                      <span>{{ epoch | titlecase }}</span>
+                    </label>
+                  }
+                </div>
+              </div>
+            </div>
+          }
         </div>
       </nav>
     </div>

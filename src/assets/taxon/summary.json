@@ -1,8 +1,8 @@
 {
   "version": 1,
   "rootId": "root-aves",
-  "taxonCount": 39429,
-  "rootChildren": 3,
+  "taxonCount": 39428,
+  "rootChildren": 1,
   "rankCounts": {
     "Clade": 14,
     "genus": 2928,
@@ -12,10 +12,10 @@
     "Order": 53,
     "Superorder": 39,
     "Suborder": 26,
-    "group (polytypic)": 1835,
-    "ssp": 16415,
+    "group (polytypic)": 1834,
+    "ssp": 16412,
     "Subfamily": 383,
-    "group (monotypic)": 3530,
+    "group (monotypic)": 3533,
     "Tribe": 252,
     "subgenus": 810,
     "Infraorder": 21,
@@ -24,7 +24,7 @@
     "Epifamily": 4
   },
   "categoryCounts": {
-    "empty": 25609,
+    "empty": 25608,
     "FO": 2156,
     "VU": 731,
     "LC": 8863,
@@ -38,9 +38,9 @@
     "CR (PEW)": 2
   },
   "avibaseIdCoverage": {
-    "withId": 31575,
-    "total": 39428,
-    "percentage": 80.08
+    "withId": 31661,
+    "total": 39427,
+    "percentage": 80.3
   },
   "speciesCounts": {
     "species": 12696,
@@ -48,7 +48,7 @@
     "extinct": 154,
     "extant": 11064
   },
-  "shardCount": 356,
+  "shardCount": 354,
   "maxShardSize": 2000,
   "maxShardBytes": null
 }

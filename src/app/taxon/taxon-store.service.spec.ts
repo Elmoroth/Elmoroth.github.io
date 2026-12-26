@@ -270,6 +270,84 @@ describe('TaxonStoreService', () => {
     await expectAsync(initialization).toBeRejectedWithError(/Duplicate taxonId/);
   });
 
+  it('builds a canonical menu tree down to family and filters fossil clades', async () => {
+    const menuStructure: TaxonStructurePayload = {
+      version: 1,
+      rootId: 'root-aves',
+      taxa: [
+        node('root-aves', null, 'Class', 'Aves', 'root-aves', { countExtant: 1, countFossil: 1 }),
+        node('order-live', 'root-aves', 'Order', 'Live Order', 'order-live', { countExtant: 1 }),
+        node('family-live', 'order-live', 'Family', 'Live Family', 'family-live', { countExtant: 1 }),
+        node('subfamily-live', 'family-live', 'Subfamily', 'Ignored Subfamily', 'family-live', {
+          countExtant: 1,
+        }),
+        node('species-live', 'subfamily-live', 'species', 'Live Species', 'family-live', {
+          category: 'LC',
+          countExtant: 1,
+        }),
+        node('order-fossil', 'root-aves', 'Order', 'Fossil Order', 'order-fossil', {
+          countFossil: 1,
+        }),
+        node('family-fossil', 'order-fossil', 'Family', 'Fossil Family', 'family-fossil', {
+          category: 'FO',
+          epochMask: 1,
+          countFossil: 1,
+        }),
+        node('species-fossil', 'family-fossil', 'species', 'Fossil Species', 'family-fossil', {
+          category: 'FO',
+          epochMask: 1,
+          countFossil: 1,
+        }),
+      ],
+    };
+    const menuManifest: typeof MANIFEST = {
+      version: 1,
+      entries: ['root-aves', 'order-live', 'family-live', 'order-fossil', 'family-fossil'].map(
+        (id) => ({ shardId: id, file: `${id}.json`, taxonCount: 1 }),
+      ),
+    };
+    await initializeCanonical(menuStructure, menuManifest);
+
+    expect(service.menuTree().map((item) => item.name)).toEqual(['Live Order', 'Fossil Order']);
+    expect(service.menuTree()[0].children[0].name).toBe('Live Family');
+    expect(service.menuTree()[0].children[0].children).toEqual([]);
+
+    service.setFilters(filters(false));
+    expect(service.menuTree().map((item) => item.name)).toEqual(['Live Order']);
+
+    service.setFilters(filters(true, false));
+    expect(service.menuTree().map((item) => item.name)).toEqual(['Live Order']);
+
+    service.setFilters(filters(true, true));
+    expect(service.menuTree().map((item) => item.name)).toEqual(['Live Order', 'Fossil Order']);
+    expect(service.menuTree()[1].isFossilOnly).toBeTrue();
+  });
+
+  it('starts the menu tree at Neornithes when present', async () => {
+    const neornithesStructure: TaxonStructurePayload = {
+      version: 1,
+      rootId: 'root-aves',
+      taxa: [
+        node('root-aves', null, 'Class', 'Aves', 'root-aves', { countExtant: 2 }),
+        node('stem', 'root-aves', 'Clade', 'Ornithothoraces', 'stem', { countExtant: 2 }),
+        node('neornithes', 'stem', 'Clade', 'Neornithes', 'neornithes', { countExtant: 2 }),
+        node('paleo', 'neornithes', 'Superorder', 'Paleognathae', 'paleo', { countExtant: 1 }),
+        node('fam-p', 'paleo', 'Family', 'Struthionidae', 'fam-p', { countExtant: 1 }),
+        node('neo', 'neornithes', 'Superorder', 'Neognathae', 'neo', { countExtant: 1 }),
+        node('fam-n', 'neo', 'Family', 'Anatidae', 'fam-n', { countExtant: 1 }),
+      ],
+    };
+    const neornithesManifest: typeof MANIFEST = {
+      version: 1,
+      entries: ['root-aves', 'stem', 'neornithes', 'paleo', 'fam-p', 'neo', 'fam-n'].map(
+        (id) => ({ shardId: id, file: `${id}.json`, taxonCount: 1 }),
+      ),
+    };
+    await initializeCanonical(neornithesStructure, neornithesManifest);
+
+    expect(service.menuTree().map((item) => item.name)).toEqual(['Paleognathae', 'Neognathae']);
+  });
+
   it('reports canonical load errors without using the legacy sheet', async () => {
     const initialization = service.initialize();
     httpMock.expectOne(`${BASE}clades/index.json`).flush(MANIFEST);

@@ -37,45 +37,6 @@
   </aside>
 
   <div class="speciestreeblock">
-    <div class="tree-controls-bar">
-      <button
-        type="button"
-        class="fossil-toggle-btn"
-        [class.active]="showFossils()"
-        (click)="toggleFossils()"
-      >
-        <span class="fossil-icon">†</span>
-        {{ showFossils() ? 'Hide fossils' : 'Show fossils' }}
-      </button>
-
-      @if (showFossils()) {
-        <div class="epoch-dropdown-wrapper">
-          <button type="button" class="epoch-menu-btn" (click)="toggleEpochMenu()">
-            Epochs ▾
-          </button>
-          @if (showEpochMenu()) {
-            <div class="epoch-popover">
-              <div class="epoch-popover-header">
-                <span>Filter Eras</span>
-                <button type="button" class="text-link" (click)="selectAllEpochs(true)">All</button>
-                <button type="button" class="text-link" (click)="selectAllEpochs(false)">None</button>
-              </div>
-              @for (epoch of epochKeys; track epoch) {
-                <label class="epoch-checkbox-label">
-                  <input
-                    type="checkbox"
-                    [checked]="epochFilters()[epoch]"
-                    (change)="toggleEpoch(epoch)"
-                  />
-                  {{ epoch | titlecase }}
-                </label>
-              }
-            </div>
-          }
-        </div>
-      }
-    </div>
-
     @if (store.error(); as error) {
       <p role="alert">{{ error }}</p>
     }

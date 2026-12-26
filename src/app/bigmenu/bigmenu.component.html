@@ -1,42 +1,135 @@
-<section id="familymenu" class="famvis">
-  @if (familyMenu().length > 0) {
-    @for (group of familyMenu(); track group.name) {
-      <div class="mlist">
-        <dl class="mblock">
-          <dd class="morder">
-            <a 
-              [routerLink]="['/clade', group.name]" 
-              class="mlink" 
-              (click)="menuService.close()"
-            >
-              <span>{{ group.name.toUpperCase() }}</span>
-            </a>
-          </dd>
+<section
+  id="familymenu"
+  class="clade-menu"
+  role="dialog"
+  aria-label="Taxonomic clade index"
+>
+  <div class="menu-toolbar">
+    <div class="menu-search">
+      <input
+        type="search"
+        [value]="query()"
+        (input)="onSearchInput($event)"
+        (keydown)="onSearchKeydown($event)"
+        placeholder="Search clades or families…"
+        aria-label="Search clades or families"
+      />
+      @if (query()) {
+        <button
+          type="button"
+          class="clear-btn"
+          aria-label="Clear search"
+          (click)="clearSearch($event)"
+        >×</button>
+      }
+    </div>
 
-          @for (family of group.children; track family.latin) {
-            <dt class="mfamily">
-              <div class="smallimage">
-                <img 
-                  [src]="'https://cdn.download.ams.birds.cornell.edu/api/v1/asset/' + family.picNum + '/160'" 
-                  [alt]="family.english" 
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
+    <div class="menu-actions">
+      @if (!isSearching()) {
+        <button type="button" class="action-link" (click)="expandAll()">Expand</button>
+        <button type="button" class="action-link" (click)="collapseAll()">Collapse</button>
+      }
 
-              <a 
-                [routerLink]="['/clade', family.main]" 
-                [fragment]="family.latin" 
-                class="mlink" 
-                (click)="menuService.close()"
-              >
-                <span class="mlatin">{{ family.latin }}</span>
-                <span class="menglish">{{ family.english }}</span>
-              </a>
-            </dt>
+      <span class="menu-meta">
+        @if (isSearching()) {
+          {{ searchRows().length }} {{ searchRows().length === 1 ? 'match' : 'matches' }}
+        } @else {
+          {{ familyCount() }} {{ familyCount() === 1 ? 'family' : 'families' }}
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="menu-body">
+    @if (error(); as message) {
+      <p class="menu-status" role="alert">{{ message }}</p>
+    } @else if (loading() && !menuTree().length) {
+      <p class="menu-status">Loading clades…</p>
+    } @else if (isSearching()) {
+      @for (item of searchRows(); track item.node.taxonId) {
+        <button
+          type="button"
+          class="menu-row search-row"
+          [class.is-family]="item.node.isFamily"
+          [class.is-fossil]="item.node.isFossilOnly"
+          (click)="openClade(item.node.taxonId)"
+        >
+          @if (item.node.isFamily) {
+            <span class="row-thumb" aria-hidden="true">
+              @if (thumbnailUrl(item.node); as src) {
+                <img [src]="src" alt="" loading="lazy" decoding="async" />
+              }
+            </span>
           }
-        </dl>
-      </div>
+          <span class="row-main">
+            <span class="row-name">
+              @if (item.node.isFossilOnly) {
+                <span class="fossil-mark" aria-hidden="true">†</span>
+              }
+              {{ item.node.name }}
+            </span>
+            @if (item.node.englishName) {
+              <span class="row-english">{{ item.node.englishName }}</span>
+            }
+            <span class="row-rank">{{ item.node.rank }}</span>
+            @if (item.path) {
+              <span class="row-path">{{ item.path }}</span>
+            }
+          </span>
+          <app-count [speciesTree]="item.node"></app-count>
+        </button>
+      } @empty {
+        <p class="menu-status">No clades or families match "{{ query() }}".</p>
+      }
+    } @else {
+      @for (row of treeRows(); track row.node.taxonId) {
+        <div
+          class="menu-row tree-row"
+          [class.is-family]="row.node.isFamily"
+          [class.is-fossil]="row.node.isFossilOnly"
+          [style.padding-left.px]="8 + (row.depth > 10 ? 10 : row.depth) * 14"
+        >
+          @if (row.hasChildren) {
+            <button
+              type="button"
+              class="toggle-btn"
+              [attr.aria-expanded]="row.expanded"
+              [attr.aria-label]="row.expanded ? 'Collapse ' + row.node.name : 'Expand ' + row.node.name"
+              (click)="toggleNode(row.node.taxonId, row.expanded)"
+            >{{ row.expanded ? '▾' : '▸' }}</button>
+          } @else {
+            <span class="toggle-spacer" aria-hidden="true"></span>
+          }
+
+          <a
+            class="row-link"
+            [routerLink]="['/clade', row.node.taxonId]"
+            (click)="menuService.close()"
+          >
+            @if (row.node.isFamily) {
+              <span class="row-thumb" aria-hidden="true">
+                @if (thumbnailUrl(row.node); as src) {
+                  <img [src]="src" alt="" loading="lazy" decoding="async" />
+                }
+              </span>
+            }
+            <span class="row-name">
+              @if (row.node.isFossilOnly) {
+                <span class="fossil-mark" aria-hidden="true">†</span>
+              }
+              {{ row.node.name }}
+            </span>
+            @if (row.node.englishName) {
+              <span class="row-english">{{ row.node.englishName }}</span>
+            }
+            <span class="row-rank">{{ row.node.rank }}</span>
+          </a>
+
+          <app-count [speciesTree]="row.node"></app-count>
+        </div>
+      } @empty {
+        <p class="menu-status">No clades available for the current filter.</p>
+      }
     }
-  }
+  </div>
 </section>

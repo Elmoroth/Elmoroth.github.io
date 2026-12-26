@@ -39,3 +39,10 @@ export function isSidebarTaxonRank(rank: string | null | undefined): boolean {
   const genusDepth = taxonRankDepth('genus');
   return depth !== null && genusDepth !== null && depth < genusDepth;
 }
+
+/** Family is the deepest rank allowed in the clade index menu. */
+export function isMenuTaxonRank(rank: string | null | undefined): boolean {
+  const depth = taxonRankDepth(rank);
+  const familyDepth = taxonRankDepth('family');
+  return depth !== null && familyDepth !== null && depth <= familyDepth;
+}

@@ -1,11 +1,9 @@
-import { TitleCasePipe } from '@angular/common';
 import {
   Component,
   OnDestroy,
   OnInit,
   ViewChild,
   computed,
-  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -20,19 +18,13 @@ import { TaxonSidebarComponent } from '../taxon/taxon-sidebar.component';
 import { TaxonCardListComponent } from '../taxon/taxon-card-list.component';
 import { TaxonCladeHeaderComponent } from '../taxon/taxon-clade-header.component';
 import { TaxonViewService } from '../taxon/taxon-view.service';
-import {
-  EPOCH_KEYS,
-  TaxonCardItem,
-  type EpochFilters,
-  type EpochKey,
-} from '../taxon/taxon.models';
+import { TaxonCardItem } from '../taxon/taxon.models';
 import { SpeciesblockComponent } from '../speciesblock/speciesblock.component';
 
 @Component({
   selector: 'app-species',
   standalone: true,
   imports: [
-    TitleCasePipe,
     VirtualTaxonListComponent,
     TaxonSidebarComponent,
     TaxonCardListComponent,
@@ -52,36 +44,14 @@ export class SpeciesComponent implements OnInit, OnDestroy {
   @ViewChild(VirtualTaxonListComponent) private virtualList?: VirtualTaxonListComponent;
   @ViewChild(TaxonCardListComponent) private cardList?: TaxonCardListComponent;
 
-  readonly epochKeys = EPOCH_KEYS;
   readonly viewMode = this.viewService.viewMode;
   readonly showMobileTree = signal(false);
-  readonly showFossils = signal(true);
-  readonly showEpochMenu = signal(false);
   readonly loadError = signal<string | null>(null);
 
-  readonly epochFilters = signal<EpochFilters['epochs']>({
-    cretaceous: false,
-    paleocene: false,
-    eocene: false,
-    oligocene: false,
-    miocene: false,
-    pliocene: false,
-    pleistocene: true,
-    holocene: true,
-  });
-
-  readonly activeFilters = computed<EpochFilters>(() => ({
-    showFossils: this.showFossils(),
-    epochs: this.epochFilters(),
-  }));
   readonly activeSpecies = computed(() => {
     const id = this.store.activeTaxonId();
     return id ? this.store.getSummary(id) : null;
   });
-
-  constructor() {
-    effect(() => this.store.setFilters(this.activeFilters()));
-  }
 
   ngOnInit(): void {
     this.routeSubscription = this.route.paramMap.subscribe((params) => {
@@ -138,33 +108,6 @@ export class SpeciesComponent implements OnInit, OnDestroy {
 
   toggleMobileTree(): void {
     this.showMobileTree.update((visible) => !visible);
-  }
-
-  toggleFossils(): void {
-    this.showFossils.update((show) => {
-      if (show) this.showEpochMenu.set(false);
-      return !show;
-    });
-  }
-
-  toggleEpochMenu(): void {
-    this.showEpochMenu.update((open) => !open);
-  }
-
-  toggleEpoch(epoch: EpochKey): void {
-    this.epochFilters.update((state) => ({
-      ...state,
-      [epoch]: !state[epoch],
-    }));
-  }
-
-  selectAllEpochs(selected: boolean): void {
-    this.epochFilters.set(
-      this.epochKeys.reduce((state, epoch) => {
-        state[epoch] = selected;
-        return state;
-      }, {} as EpochFilters['epochs']),
-    );
   }
 
   toggleRow(id: string): void {

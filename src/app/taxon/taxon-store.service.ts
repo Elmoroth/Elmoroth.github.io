@@ -8,10 +8,16 @@ import {
   TaxonCardItem,
   TaxonCardItemRef,
   TaxonCounts,
+  TaxonMenuNode,
   TaxonRow,
   TaxonStructureNode,
 } from './taxon.models';
-import { isSidebarTaxonRank, normalizeTaxonRank, taxonRankDepth } from './taxon-rank';
+import {
+  isMenuTaxonRank,
+  isSidebarTaxonRank,
+  normalizeTaxonRank,
+  taxonRankDepth,
+} from './taxon-rank';
 
 const ROOT_ID = 'root-aves';
 
@@ -47,6 +53,7 @@ export class TaxonStoreService {
     this.getSummary(this.sidebarActiveId() ?? this.mainRootId()),
   );
   readonly rootSummary = computed(() => this.getSummary(this.rootId()));
+  readonly menuTree = computed(() => this.buildMenuTree());
 
   initialize(): Promise<void> {
     if (!this.initialization) {
@@ -503,6 +510,71 @@ export class TaxonStoreService {
       countExtinct: node.countExtinct,
       countFossil: node.countFossil,
     };
+  }
+
+  private buildMenuTree(): TaxonMenuNode[] {
+    this.revision();
+    const menuRootId = this.resolveTaxonId('Neornithes') ?? this.rootId();
+    if (!this.nodesById.has(menuRootId)) return [];
+
+    const filters = this.filters();
+    const counts = filters ? this.computeCounts(filters) : null;
+    const visited = new Set<string>();
+
+    const buildNode = (id: string): TaxonMenuNode | null => {
+      if (visited.has(id)) return null;
+      const node = this.nodesById.get(id);
+      if (!node || !isMenuTaxonRank(node.rank) || !this.includes(node, filters)) return null;
+      visited.add(id);
+
+      const rank = normalizeTaxonRank(node.rank);
+      const isFamily = rank === 'family';
+      const isFossilNode = (node.category ?? '').toUpperCase() === 'FO';
+      const nodeCounts = counts?.get(id) ?? this.staticCounts(node);
+      const total =
+        nodeCounts.countExtant + nodeCounts.countExtinct + nodeCounts.countFossil;
+
+      if (isFamily) {
+        if (!isFossilNode && total === 0) return null;
+        return {
+          taxonId: node.taxonId,
+          name: node.name,
+          englishName: node.englishName ?? null,
+          asset: node.asset ?? null,
+          picture: node.picture ?? null,
+          rank: node.rank,
+          isFamily: true,
+          isFossilOnly:
+            isFossilNode || (nodeCounts.countExtant === 0 && nodeCounts.countExtinct === 0),
+          ...nodeCounts,
+          children: [],
+        };
+      }
+
+      const children = (this.childrenByParent.get(id) ?? [])
+        .map((childId) => buildNode(childId))
+        .filter((child): child is TaxonMenuNode => child !== null);
+
+      if (children.length === 0) return null;
+
+      return {
+        taxonId: node.taxonId,
+        name: node.name,
+        englishName: node.englishName ?? null,
+        asset: node.asset ?? null,
+        picture: node.picture ?? null,
+        rank: node.rank,
+        isFamily: false,
+        isFossilOnly:
+          isFossilNode || (nodeCounts.countExtant === 0 && nodeCounts.countExtinct === 0),
+        ...nodeCounts,
+        children,
+      };
+    };
+
+    return (this.childrenByParent.get(menuRootId) ?? [])
+      .map((childId) => buildNode(childId))
+      .filter((child): child is TaxonMenuNode => child !== null);
   }
 
   private touch(): void {

@@ -711,14 +711,35 @@ def assign_shards(
     return entries
 
 
+MENU_RANKS = {
+    "class",
+    "clade",
+    "superorder",
+    "order",
+    "suborder",
+    "infraorder",
+    "parvorder",
+    "superfamily",
+    "epifamily",
+    "family",
+}
+MENU_METADATA_FIELDS = ("englishName", "asset", "picture")
+
+
 def make_structure(taxa: list[dict[str, object]]) -> dict[str, object]:
+    entries = []
+    for node in taxa:
+        entry = {field: node.get(field) for field in STRUCTURE_FIELDS}
+        if normalize_rank(node.get("rank")) in MENU_RANKS:
+            for field in MENU_METADATA_FIELDS:
+                value = node.get(field)
+                if value:
+                    entry[field] = value
+        entries.append(entry)
     return {
         "version": 1,
         "rootId": ROOT_ID,
-        "taxa": [
-            {field: node.get(field) for field in STRUCTURE_FIELDS}
-            for node in taxa
-        ],
+        "taxa": entries,
     }
 
 
