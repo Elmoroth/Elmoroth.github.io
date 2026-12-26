@@ -1,4 +1,6 @@
 <a class="rangeblock"
+  (mouseenter)="openTooltip()"
+  (mouseleave)="closeTooltip()"
   [href]="'https://ebird.org/embedmap/' + speciesTree.ebirdCode + '?scrollwheel=true&draggable=true&mapType=terrain'"
   target="_blank" rel="noopener noreferrer">
 

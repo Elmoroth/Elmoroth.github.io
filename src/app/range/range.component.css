@@ -14,11 +14,8 @@
     font-family: -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen,Ubuntu,Cantarell,Fira Sans,Droid Sans,Helvetica Neue,sans-serif;
     cursor: default;
 }
-.rangeblock:hover .rangetooltip {
-    visibility: visible;
-    opacity: 1;
-}
-.rangeblock:hover .rangetooltip::after {
+.rangeblock .rangetooltip--open,
+.rangeblock .rangetooltip--open::after {
     visibility: visible;
     opacity: 1;
 }
@@ -48,7 +45,7 @@
     content: "";
     position:absolute;
     top: 100%;
-    left: 30%;
+    left: var(--range-arrow-left, 30%);
     margin-bottom:-5px;
     transform:translateX(-50%);
     border:10px solid #000;
@@ -61,6 +58,14 @@
         transform 0.2s cubic-bezier(0.71, 1.7, 0.77, 1.24);
 }
 
+.rangetooltip--below::after {
+    top: auto;
+    bottom: 100%;
+    margin-top: -5px;
+    margin-bottom: 0;
+    border-color: transparent transparent #BE363A transparent;
+}
+
 @media (max-width: 700px) {
     .rangetooltip {
         left: 0;
@@ -69,7 +74,7 @@
         max-width: calc(100vw - 2rem);
     }
     .rangetooltip::after {
-        left: 1rem;
-        transform: none;
+        left: var(--range-arrow-left, 1rem);
+        transform: translateX(-50%);
     }
 }
