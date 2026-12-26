@@ -1,2 +1,0 @@
-import{h as Da,lt as yv,ut as yy,w as Ia}from"./main-MQNAJUU4.js";var d=(()=>{class e{static{this.ɵfac=function(t){return new(t||e)}}static{this.ɵcmp=yy({type:e,selectors:[[`app-page-not-found`]],decls:2,vars:0,template:function(t,c){t&1&&(Ia(0,`p`),yv(1,` Page not found!
-`),Da())},encapsulation:2,changeDetection:1})}}return e})();export{d as PageNotFoundComponent};
