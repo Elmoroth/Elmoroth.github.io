@@ -16,7 +16,7 @@
               type="button"
               class="expand-button"
               [attr.aria-expanded]="row.expanded"
-              [attr.aria-label]="row.expanded ? 'Inklappen' : 'Uitklappen'"
+              [attr.aria-label]="row.expanded ? 'Collapse' : 'Expand'"
               (click)="toggle.emit(row.node.taxonId)"
             >
               {{ row.expanded ? '−' : '+' }}

@@ -19,7 +19,18 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets",
+                "ignore": [
+                  "taxon/taxa.json",
+                  "taxon/crosswalk.json",
+                  "taxon/validation.json",
+                  "taxon/summary.json",
+                  "taxon/pipeline-manifest.json"
+                ]
+              }
             ],
             "styles": [
               "src/styles.css"
@@ -87,7 +98,18 @@
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets",
+                "ignore": [
+                  "taxon/taxa.json",
+                  "taxon/crosswalk.json",
+                  "taxon/validation.json",
+                  "taxon/summary.json",
+                  "taxon/pipeline-manifest.json"
+                ]
+              }
             ],
             "styles": [
               "src/styles.css"

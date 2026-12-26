@@ -20,7 +20,7 @@
     [attr.aria-expanded]="showMobileTree()"
     (click)="toggleMobileTree()"
   >
-    {{ showMobileTree() ? 'Verberg clades' : 'Toon clades' }}
+    {{ showMobileTree() ? 'Hide clades' : 'Show clades' }}
   </button>
   <aside
     id="taxon-sidebar"
@@ -83,7 +83,7 @@
       <p role="alert">{{ error }}</p>
     }
     @if (store.loading()) {
-      <p>Taxon data laden…</p>
+      <p>Loading taxon data…</p>
     }
 
     @if (viewMode() === 'cards') {
@@ -104,7 +104,7 @@
       ></app-virtual-taxon-list>
 
       @if (activeSpecies(); as species) {
-        <section class="active-taxon-details" aria-label="Geselecteerd taxon">
+        <section class="active-taxon-details" aria-label="Selected taxon">
           <app-speciesblock [speciesTree]="species"></app-speciesblock>
         </section>
       }

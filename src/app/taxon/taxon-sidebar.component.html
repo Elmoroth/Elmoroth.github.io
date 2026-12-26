@@ -1,4 +1,4 @@
-<nav class="taxon-sidebar" aria-label="Positie in de taxonomische boom">
+<nav class="taxon-sidebar" aria-label="Position in the taxonomic tree">
   <div class="sidebar-section-title">Clades</div>
   @for (row of siblingRows(); track row.node.taxonId) {
     <section class="sidebar-clade" [class.current]="row.node.taxonId === selectedTaxonId()">
@@ -44,6 +44,6 @@
       }
     </section>
   } @empty {
-    <span class="sidebar-empty">Geen clade beschikbaar</span>
+    <span class="sidebar-empty">No clade available</span>
   }
 </nav>
