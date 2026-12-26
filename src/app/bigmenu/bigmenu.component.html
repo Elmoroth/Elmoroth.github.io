@@ -83,11 +83,23 @@
       }
     } @else {
       @for (row of treeRows(); track row.node.taxonId) {
+        @if (row.cladeEndBefore) {
+          <div
+            class="clade-end-row"
+            [style.padding-left.px]="rowPaddingLeft(row.cladeEndDepth)"
+            aria-hidden="true"
+          >
+            <span class="toggle-spacer" style="height: 1px"></span>
+            <span class="clade-end-dash"></span>
+          </div>
+        }
         <div
+          #treeRow
           class="menu-row tree-row"
+          [attr.data-taxon-id]="row.node.taxonId"
           [class.is-family]="row.node.isFamily"
           [class.is-fossil]="row.node.isFossilOnly"
-          [style.padding-left.px]="8 + (row.depth > 10 ? 10 : row.depth) * 14"
+          [style.padding-left.px]="rowPaddingLeft(row.depth)"
         >
           @if (row.hasChildren) {
             <button

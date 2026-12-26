@@ -1,8 +1,11 @@
 import {
+  afterRenderEffect,
   Component,
   ChangeDetectionStrategy,
   ElementRef,
   HostListener,
+  QueryList,
+  ViewChildren,
   computed,
   inject,
   signal,
@@ -18,6 +21,16 @@ export interface BigmenuTreeRow {
   depth: number;
   expanded: boolean;
   hasChildren: boolean;
+  cladeEndBefore: boolean;
+  cladeEndDepth: number;
+  cladeEndPreviousId: string;
+  cladeEndNodes: TaxonMenuNode[];
+}
+
+interface BigmenuAncestorContext {
+  node: TaxonMenuNode;
+  depth: number;
+  children: TaxonMenuNode[];
 }
 
 export interface BigmenuSearchRow {
@@ -43,32 +56,87 @@ export class BigmenuComponent {
   readonly loading = this.store.loading;
   readonly error = this.store.error;
   readonly menuTree = this.store.menuTree;
+  readonly visibleMenuTree = this.store.visibleMenuTree;
 
   private readonly expansionOverrides = signal<ReadonlyMap<string, boolean>>(new Map());
-  private readonly expandAllState = signal<boolean | null>(null);
+  private readonly expandAllState = signal<boolean>(true);
+
+  @ViewChildren('treeRow') private rowElements?: QueryList<ElementRef<HTMLElement>>;
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.updateCladeEndWidths(this.treeRows());
+    });
+  }
 
   readonly normalizedQuery = computed(() => this.query().trim().toLowerCase());
   readonly isSearching = computed(() => this.normalizedQuery().length > 0);
 
   readonly treeRows = computed<BigmenuTreeRow[]>(() => {
     const rows: BigmenuTreeRow[] = [];
+    const contexts = new Map<string, BigmenuAncestorContext[]>();
     const overrides = this.expansionOverrides();
     const expandAll = this.expandAllState();
 
-    const visit = (nodes: TaxonMenuNode[], depth: number): void => {
+    const visit = (
+      nodes: TaxonMenuNode[],
+      depth: number,
+      ancestors: BigmenuAncestorContext[],
+    ): void => {
       for (const node of nodes) {
         const hasChildren = node.children.length > 0;
         const expanded = hasChildren
-          ? (overrides.get(node.taxonId) ?? expandAll ?? depth < 1)
+          ? (overrides.get(node.taxonId) ?? expandAll)
           : false;
-        rows.push({ node, depth, expanded, hasChildren });
+        const previousRow = rows[rows.length - 1];
+        const followsDeeperRow = previousRow ? depth < previousRow.depth : false;
+        const isCladeEnd = followsDeeperRow && !hasChildren;
+        let cladeEndDepth = depth;
+        let cladeEndPreviousId = '';
+        const cladeEndNodes: TaxonMenuNode[] = [];
+
+        if (isCladeEnd && previousRow) {
+          cladeEndDepth = previousRow.depth;
+          cladeEndPreviousId = previousRow.node.taxonId;
+          const candidates = new Map<string, TaxonMenuNode>();
+          const addCandidate = (candidate: TaxonMenuNode): void => {
+            if (!candidates.has(candidate.taxonId)) {
+              candidates.set(candidate.taxonId, candidate);
+            }
+          };
+
+          addCandidate(previousRow.node);
+          const previousAncestors = contexts.get(previousRow.node.taxonId) ?? [];
+          for (const ancestor of previousAncestors) {
+            if (ancestor.depth < depth) continue;
+            addCandidate(ancestor.node);
+            for (const child of ancestor.children) addCandidate(child);
+          }
+          candidates.delete(node.taxonId);
+          cladeEndNodes.push(...candidates.values());
+        }
+
+        contexts.set(node.taxonId, ancestors);
+        rows.push({
+          node,
+          depth,
+          expanded,
+          hasChildren,
+          cladeEndBefore: isCladeEnd,
+          cladeEndDepth,
+          cladeEndPreviousId,
+          cladeEndNodes,
+        });
         if (expanded) {
-          visit(node.children, depth + 1);
+          visit(node.children, depth + 1, [
+            ...ancestors,
+            { node, depth, children: node.children },
+          ]);
         }
       }
     };
 
-    visit(this.menuTree(), 0);
+    visit(this.visibleMenuTree(), 0, []);
     return rows;
   });
 
@@ -173,6 +241,49 @@ export class BigmenuComponent {
   openClade(taxonId: string): void {
     this.menuService.close();
     void this.router.navigate(['/clade', taxonId]);
+  }
+
+  private updateCladeEndWidths(rows: BigmenuTreeRow[]): void {
+    const elements = this.rowElements?.toArray() ?? [];
+    if (!elements.length) return;
+    const elementsById = new Map(
+      elements.map((ref) => [ref.nativeElement.dataset['taxonId'], ref.nativeElement] as const),
+    );
+
+    for (const row of rows) {
+      if (!row.cladeEndBefore) continue;
+      const currentElement = elementsById.get(row.node.taxonId);
+      const dash = currentElement?.previousElementSibling?.querySelector<HTMLElement>(
+        '.clade-end-dash',
+      );
+      if (!dash) continue;
+
+      const previousElement = elementsById.get(row.cladeEndPreviousId);
+      const previousPicture =
+        previousElement?.querySelector<HTMLElement>('.row-thumb') ??
+        previousElement?.querySelector<HTMLElement>('.row-link');
+      const start = previousPicture?.getBoundingClientRect().left;
+      if (start === undefined) {
+        dash.style.width = '0px';
+        continue;
+      }
+
+      let end = start;
+      for (const candidate of row.cladeEndNodes) {
+        const candidateElement = elementsById.get(candidate.taxonId);
+        const textParts = candidateElement?.querySelectorAll<HTMLElement>(
+          '.row-name, .row-english, .row-rank',
+        );
+        for (const part of Array.from(textParts ?? [])) {
+          end = Math.max(end, part.getBoundingClientRect().right);
+        }
+      }
+      dash.style.width = `${Math.max(0, end - start)}px`;
+    }
+  }
+
+  rowPaddingLeft(depth: number): number {
+    return 8 + (depth > 10 ? 10 : depth) * 14;
   }
 
   thumbnailUrl(node: TaxonMenuNode): string | null {

@@ -20,6 +20,11 @@ import {
 } from './taxon-rank';
 
 const ROOT_ID = 'root-aves';
+const ALWAYS_VISIBLE_RANKS: ReadonlySet<string> = new Set(['order', 'family']);
+
+function isAlwaysVisibleRank(rank: string): boolean {
+  return ALWAYS_VISIBLE_RANKS.has(normalizeTaxonRank(rank));
+}
 
 @Injectable({ providedIn: 'root' })
 export class TaxonStoreService {
@@ -47,6 +52,9 @@ export class TaxonStoreService {
   readonly cardItems = computed(() => this.buildCardItemRefs());
   readonly sidebarRows = computed(() => this.buildSidebarRows());
   readonly sidebarSiblingRows = computed(() => this.buildSidebarSiblingRows());
+  readonly sidebarVisibleId = computed(() => this.findVisibleSidebarTaxonId(this.activeTaxonId()));
+  readonly sidebarVisibleRows = computed(() => this.buildSidebarVisibleRows());
+  readonly sidebarVisibleSiblingRows = computed(() => this.buildSidebarVisibleSiblingRows());
   readonly sidebarBreadcrumb = computed(() => this.buildSidebarBreadcrumb());
   readonly sidebarActiveId = computed(() => this.findSidebarTaxonId(this.activeTaxonId()));
   readonly cardHeader = computed(() =>
@@ -54,6 +62,7 @@ export class TaxonStoreService {
   );
   readonly rootSummary = computed(() => this.getSummary(this.rootId()));
   readonly menuTree = computed(() => this.buildMenuTree());
+  readonly visibleMenuTree = computed(() => this.buildVisibleMenuTree());
 
   initialize(): Promise<void> {
     if (!this.initialization) {
@@ -382,12 +391,9 @@ export class TaxonStoreService {
 
     const filters = this.filters();
     const counts = filters ? this.computeCounts(filters) : null;
-    return (this.childrenByParent.get(selectedId) ?? [])
-      .map((childId) => this.nodesById.get(childId))
-      .filter((node): node is TaxonStructureNode =>
-        node !== undefined && this.includes(node, filters) && isSidebarTaxonRank(node.rank),
-      )
-      .map((node) => this.makeSidebarRow(node, filters, counts));
+    return this.getSidebarChildNodes(selectedId, filters).map((node) =>
+      this.makeSidebarRow(node, filters, counts),
+    );
   }
 
   private buildSidebarSiblingRows(): TaxonRow[] {
@@ -396,18 +402,40 @@ export class TaxonStoreService {
     if (!activeId) return [];
     const selectedId = this.findSidebarTaxonId(activeId);
     if (!selectedId) return [];
-    const selected = this.nodesById.get(selectedId);
-    const siblingIds = selected?.parentId
-      ? (this.childrenByParent.get(selected.parentId) ?? [])
-      : [selectedId];
+    const filters = this.filters();
+    const counts = filters ? this.computeCounts(filters) : null;
+    return this.getSidebarSiblingNodes(selectedId, filters).map((node) =>
+      this.makeSidebarRow(node, filters, counts),
+    );
+  }
+
+  private buildSidebarVisibleRows(): TaxonRow[] {
+    this.revision();
+    const activeId = this.activeTaxonId();
+    if (!activeId) return [];
+    const selectedId = this.findVisibleSidebarTaxonId(activeId);
+    if (!selectedId) return [];
 
     const filters = this.filters();
     const counts = filters ? this.computeCounts(filters) : null;
-    return siblingIds
-      .map((id) => this.nodesById.get(id))
-      .filter((node): node is TaxonStructureNode =>
-        node !== undefined && this.includes(node, filters) && isSidebarTaxonRank(node.rank),
-      )
+    return this.getSidebarChildNodes(selectedId, filters)
+      .map((node) => this.collapseSidebarNode(node, filters))
+      .filter((node): node is TaxonStructureNode => node !== null)
+      .map((node) => this.makeSidebarRow(node, filters, counts));
+  }
+
+  private buildSidebarVisibleSiblingRows(): TaxonRow[] {
+    this.revision();
+    const activeId = this.activeTaxonId();
+    if (!activeId) return [];
+    const selectedId = this.findSidebarTaxonId(activeId);
+    if (!selectedId) return [];
+
+    const filters = this.filters();
+    const counts = filters ? this.computeCounts(filters) : null;
+    return this.getSidebarSiblingNodes(selectedId, filters)
+      .map((node) => this.collapseSidebarNode(node, filters))
+      .filter((node): node is TaxonStructureNode => node !== null)
       .map((node) => this.makeSidebarRow(node, filters, counts));
   }
 
@@ -424,6 +452,56 @@ export class TaxonStoreService {
       .filter((node): node is TaxonStructureNode =>
         node !== undefined && isSidebarTaxonRank(node.rank),
       );
+  }
+
+  private getSidebarChildNodes(
+    id: string,
+    filters: EpochFilters | undefined,
+  ): TaxonStructureNode[] {
+    return (this.childrenByParent.get(id) ?? [])
+      .map((childId) => this.nodesById.get(childId))
+      .filter((node): node is TaxonStructureNode =>
+        node !== undefined && this.includes(node, filters) && isSidebarTaxonRank(node.rank),
+      );
+  }
+
+  private getSidebarSiblingNodes(
+    selectedId: string,
+    filters: EpochFilters | undefined,
+  ): TaxonStructureNode[] {
+    const selected = this.nodesById.get(selectedId);
+    const siblingIds = selected?.parentId
+      ? (this.childrenByParent.get(selected.parentId) ?? [])
+      : [selectedId];
+    return siblingIds
+      .map((id) => this.nodesById.get(id))
+      .filter((node): node is TaxonStructureNode =>
+        node !== undefined && this.includes(node, filters) && isSidebarTaxonRank(node.rank),
+      );
+  }
+
+  private collapseSidebarNode(
+    node: TaxonStructureNode,
+    filters: EpochFilters | undefined,
+  ): TaxonStructureNode | null {
+    let current: TaxonStructureNode | undefined = node;
+    const visited = new Set<string>();
+    while (current && !visited.has(current.taxonId)) {
+      visited.add(current.taxonId);
+      const children = this.getSidebarChildNodes(current.taxonId, filters);
+      if (isAlwaysVisibleRank(current.rank) || children.length !== 1) return current;
+      current = children[0];
+    }
+    return null;
+  }
+
+  private findVisibleSidebarTaxonId(activeId: string | null): string | null {
+    this.revision();
+    const selectedId = this.findSidebarTaxonId(activeId);
+    if (!selectedId) return null;
+    const selected = this.nodesById.get(selectedId);
+    if (!selected) return null;
+    return this.collapseSidebarNode(selected, this.filters())?.taxonId ?? null;
   }
 
   private makeSidebarRow(
@@ -575,6 +653,25 @@ export class TaxonStoreService {
     return (this.childrenByParent.get(menuRootId) ?? [])
       .map((childId) => buildNode(childId))
       .filter((child): child is TaxonMenuNode => child !== null);
+  }
+
+  private buildVisibleMenuTree(): TaxonMenuNode[] {
+    this.revision();
+    const collapse = (node: TaxonMenuNode): TaxonMenuNode => {
+      let current = node;
+      const visited = new Set<string>();
+      while (
+        current.children.length === 1 &&
+        !isAlwaysVisibleRank(current.rank) &&
+        !visited.has(current.taxonId)
+      ) {
+        visited.add(current.taxonId);
+        current = current.children[0];
+      }
+      return { ...current, children: current.children.map(collapse) };
+    };
+
+    return this.menuTree().map(collapse);
   }
 
   private touch(): void {

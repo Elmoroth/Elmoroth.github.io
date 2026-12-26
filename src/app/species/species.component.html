@@ -28,10 +28,10 @@
     [class.mobile-hidden]="!showMobileTree()"
   >
     <app-taxon-sidebar
-      [rows]="store.sidebarRows()"
-      [siblingRows]="store.sidebarSiblingRows()"
+      [rows]="store.sidebarVisibleRows()"
+      [siblingRows]="store.sidebarVisibleSiblingRows()"
       [activeTaxonId]="store.activeTaxonId()"
-      [selectedTaxonId]="store.sidebarActiveId()"
+      [selectedTaxonId]="store.sidebarVisibleId()"
       (select)="navigateToClade($event)"
     ></app-taxon-sidebar>
   </aside>

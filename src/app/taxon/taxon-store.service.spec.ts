@@ -348,6 +348,78 @@ describe('TaxonStoreService', () => {
     expect(service.menuTree().map((item) => item.name)).toEqual(['Paleognathae', 'Neognathae']);
   });
 
+  it('hides single-child parents in the visible menu tree but keeps orders and families', async () => {
+    const structure: TaxonStructurePayload = {
+      version: 1,
+      rootId: 'root-aves',
+      taxa: [
+        node('root-aves', null, 'Class', 'Aves', 'root-aves'),
+        node('order-branch', 'root-aves', 'Order', 'Branching Order', 'order-branch'),
+        node('family-a', 'order-branch', 'Family', 'Family A', 'family-a', { countExtant: 1 }),
+        node('family-b', 'order-branch', 'Family', 'Family B', 'family-b', { countExtant: 1 }),
+        node('clade-chain', 'root-aves', 'Clade', 'Single Clade', 'clade-chain'),
+        node('order-chain', 'clade-chain', 'Order', 'Single Order', 'order-chain'),
+        node('family-c', 'order-chain', 'Family', 'Family C', 'family-c', { countExtant: 1 }),
+      ],
+    };
+    await initializeCanonical(structure, { version: 1, entries: [] });
+
+    expect(service.menuTree().map((item) => item.name)).toEqual([
+      'Branching Order',
+      'Single Clade',
+    ]);
+    expect(service.visibleMenuTree().map((item) => item.name)).toEqual([
+      'Branching Order',
+      'Single Order',
+    ]);
+    expect(service.visibleMenuTree()[0].children.map((item) => item.name)).toEqual([
+      'Family A',
+      'Family B',
+    ]);
+    expect(service.visibleMenuTree()[1].children.map((item) => item.name)).toEqual([
+      'Family C',
+    ]);
+  });
+
+  it('hides single-child parents in the visible sidebar but keeps orders and families', async () => {
+    const structure: TaxonStructurePayload = {
+      version: 1,
+      rootId: 'root-aves',
+      taxa: [
+        node('root-aves', null, 'Class', 'Aves', 'root-aves'),
+        node('order-branch', 'root-aves', 'Order', 'Branching Order', 'order-branch'),
+        node('family-a', 'order-branch', 'Family', 'Family A', 'family-a'),
+        node('subtribe-a', 'family-a', 'Subtribe', 'Subtribe A', 'subtribe-a'),
+        node('family-b', 'order-branch', 'Family', 'Family B', 'family-b'),
+        node('subtribe-b', 'family-b', 'Subtribe', 'Subtribe B', 'subtribe-b'),
+        node('clade-chain', 'root-aves', 'Clade', 'Single Clade', 'clade-chain'),
+        node('order-chain', 'clade-chain', 'Order', 'Single Order', 'order-chain'),
+        node('family-c', 'order-chain', 'Family', 'Family C', 'family-c'),
+        node('subtribe-c', 'family-c', 'Subtribe', 'Subtribe C', 'subtribe-c'),
+      ],
+    };
+    await initializeCanonical(structure, { version: 1, entries: [] });
+
+    service.setActiveTaxon('family-a');
+    expect(service.sidebarVisibleId()).toBe('family-a');
+    expect(service.sidebarVisibleSiblingRows().map((row) => row.node.name)).toEqual([
+      'Family A',
+      'Family B',
+    ]);
+    expect(service.sidebarVisibleRows().map((row) => row.node.name)).toEqual(['Subtribe A']);
+
+    service.setActiveTaxon('order-branch');
+    expect(service.sidebarVisibleId()).toBe('order-branch');
+    expect(service.sidebarVisibleRows().map((row) => row.node.name)).toEqual([
+      'Family A',
+      'Family B',
+    ]);
+    expect(service.sidebarVisibleSiblingRows().map((row) => row.node.name)).toEqual([
+      'Branching Order',
+      'Single Order',
+    ]);
+  });
+
   it('reports canonical load errors without using the legacy sheet', async () => {
     const initialization = service.initialize();
     httpMock.expectOne(`${BASE}clades/index.json`).flush(MANIFEST);

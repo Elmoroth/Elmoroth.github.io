@@ -119,6 +119,20 @@
   background: #f2f4f6;
 }
 
+.clade-end-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.3rem 0;
+}
+
+.clade-end-dash {
+  flex: none;
+  width: 1rem;
+  height: 1px;
+  background: #c9d1d9;
+}
+
 .search-row {
   cursor: pointer;
   justify-content: space-between;
