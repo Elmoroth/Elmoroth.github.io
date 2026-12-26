@@ -4,12 +4,19 @@ from unittest.mock import patch
 from scripts.data.build_dataset import ROOT_ID, build_dataset, write_dataset
 
 
-def current_row(rank: str, name: str, parent: str = "", category: str = "") -> list[str]:
+def current_row(
+    rank: str,
+    name: str,
+    parent: str = "",
+    category: str = "",
+    range_description: str = "",
+) -> list[str]:
     row = [""] * 33
     row[0] = rank
     row[2] = parent
     row[3] = name
     row[16] = category
+    row[27] = range_description
     return row
 
 
@@ -214,6 +221,51 @@ class BuildDatasetTests(unittest.TestCase):
         )
         self.assertEqual(child["matchStatus"], "matched")
         self.assertEqual(child["avibaseId"], "avibase-A1")
+
+    def test_range_lines_include_ssp_and_monotypic_groups(self) -> None:
+        header = [""] * 33
+        result = self.build(
+            [
+                header,
+                current_row(
+                    "species", "Genus species", "Aves", "LC", "Species range"
+                ),
+                current_row(
+                    "ssp",
+                    "Genus species alpha",
+                    "Genus species",
+                    range_description="Alpha range",
+                ),
+                current_row(
+                    "group (monotypic)",
+                    "Genus species beta",
+                    "Genus species",
+                    range_description="Beta range",
+                ),
+                current_row(
+                    "group (polytypic)",
+                    "Genus species group",
+                    "Genus species",
+                    range_description="Polytypic range",
+                ),
+            ],
+            [["header"]],
+            [["header"]],
+        )
+
+        species = next(
+            node
+            for node in result["taxa"]["taxa"]
+            if node["name"] == "Genus species"
+        )
+        self.assertEqual(
+            species["rangeDescriptionLines"],
+            [
+                {"text": "Species range"},
+                {"name": "Genus species alpha", "text": "Alpha range"},
+                {"name": "Genus species beta", "text": "Beta range"},
+            ],
+        )
 
     def test_checklist_name_columns_drive_source_matching(self) -> None:
         header = [""] * 33

@@ -531,6 +531,70 @@ def link_parents(
         parent_objects[id(node)] = parent
 
 
+def add_range_description_lines(taxa: list[dict[str, object]]) -> None:
+    """Add species range lines for subspecies and monotypic groups."""
+    by_id = {str(node["taxonId"]): node for node in taxa}
+    children_by_species: dict[str, list[dict[str, object]]] = defaultdict(list)
+
+    for node in taxa:
+        if normalize_rank(node.get("rank")) != "subspecies":
+            continue
+
+        current = node
+        visited: set[str] = set()
+        while current is not None:
+            current_id = str(current["taxonId"])
+            if current_id in visited:
+                break
+            visited.add(current_id)
+            parent_id = current.get("parentId")
+            if not parent_id:
+                break
+            current = by_id.get(str(parent_id))
+            if current is not None and normalize_rank(current.get("rank")) == "species":
+                children_by_species[str(current["taxonId"])].append(node)
+                break
+
+    for node in taxa:
+        if normalize_rank(node.get("rank")) != "species":
+            continue
+
+        lines: list[dict[str, str]] = []
+        own_range = optional_text(node.get("rangeDescription"))
+        if own_range:
+            lines.append({"text": own_range})
+        for child in children_by_species.get(str(node["taxonId"]), []):
+            range_description = optional_text(child.get("rangeDescription"))
+            if range_description:
+                lines.append({"name": str(child["name"]), "text": range_description})
+
+        if lines:
+            # Keep the field before the derived shard/count fields when this
+            # function is also run on an already generated canonical dataset.
+            updated_node: dict[str, object] = {}
+            inserted = False
+            for key, value in node.items():
+                if key == "rangeDescriptionLines":
+                    continue
+                if not inserted and key in {
+                    "epochMask",
+                    "countExtant",
+                    "countExtinct",
+                    "countFossil",
+                    "familyId",
+                    "shardId",
+                }:
+                    updated_node["rangeDescriptionLines"] = lines
+                    inserted = True
+                updated_node[key] = value
+            if not inserted:
+                updated_node["rangeDescriptionLines"] = lines
+            node.clear()
+            node.update(updated_node)
+        else:
+            node.pop("rangeDescriptionLines", None)
+
+
 STRUCTURE_FIELDS = (
     "taxonId",
     "parentId",
@@ -837,6 +901,7 @@ def build_dataset(
         del node["_candidates"]
 
     taxa = [root] + nodes
+    add_range_description_lines(taxa)
     add_precomputed_counts(taxa)
     shard_index = assign_shards(taxa, max_shard_size, max_shard_bytes)
     summary = make_summary(taxa)

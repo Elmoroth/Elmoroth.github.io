@@ -152,7 +152,7 @@ De output bevat:
 - `summary.json`: tellingen en aviBase-dekking.
 - `validation.json`: structurele en bronconflicten, inclusief `missing-nominate-subspecies` wanneer een species met `ssp`/monotypische kinds geen nominate-ondersoort (`species + soort epithet`) heeft. Custom/undescribed forms worden overgeslagen; dit is een reviewsignaal, geen automatische correctie.
 - `name-ending-mismatch`: D, G en H verschillen alleen in een `-us`/`-a`/`-um`-uitgang. Dit markeert mogelijke geslachtsooreenkomst-fouten voor review; de generator kiest geen juiste vorm automatisch.
-- `clades/index.json` en `clades/*.json`: family-gebaseerde hybride shards en hun manifest.
+- `clades/index.json` en `clades/*.json`: family-gebaseerde hybride shards en hun manifest. Species-detailshards bevatten `rangeDescriptionLines` met de eigen range en de ranges van `ssp` en `group (monotypic)`; `group (polytypic)` wordt niet meegenomen.
 
 Grote databestanden worden compact weggeschreven. Families zijn de voorkeur als shard-root; te grote family-segmenten worden recursief gesplitst. Elke shard blijft binnen `max-shard-size` taxa en, indien opgegeven, `max-shard-bytes`. Een afzonderlijke taxon kan de byte-limiet niet verder splitsen. De root heeft een eigen singleton-shard zodat elke `shardId` een geldig manifestitem heeft. Deze generator publiceert nog niets. Gebruik de volledige pipeline met `--publish` voor een gevalideerde publicatie naar `src/assets/taxon/`, of kopieer de output handmatig als je alleen de generator wilt gebruiken.
 
